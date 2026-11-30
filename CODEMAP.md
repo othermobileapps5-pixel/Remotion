@@ -1,4 +1,4 @@
-# CODEMAP — remotion
+# CODEMAP — Remotion
 
 > Avtomatik yasaladi (`scripts/codemap.py`). Qo'lda tahrirlamang.
 > Claude: kodni o'qishdan oldin shu faylga qarang — kerakli faylni toping, keyin faqat o'shani o'qing.
@@ -7,7 +7,7 @@
 
 | Papka | Fayllar | Kod qatorlari |
 |---|---|---|
-| `.` | 6 | 7 |
+| `.` | 7 | 7 |
 | `.claude/skills/yt-chapters` | 3 | 76 |
 | `.claude/skills/yt-edit` | 3 | 87 |
 | `.claude/skills/yt-package` | 3 | 82 |
@@ -17,7 +17,7 @@
 | `blender` | 3 | 637 |
 | `bot` | 4 | 1048 |
 | `cloudflare/remotion-runner/src` | 1 | 101 |
-| `scripts` | 29 | 2844 |
+| `scripts` | 30 | 3040 |
 | `src` | 6 | 292 |
 | `src/scenes` | 4 | 222 |
 | `src/videos` | 2 | 114 |
@@ -38,6 +38,7 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 |---|---|---|
 | `blender.yml` | Blender 3D | workflow_dispatch |
 | `bot-ornatish.yml` | Bot o'rnatish | workflow_dispatch |
+| `codemap.yml` | Kod xaritasi | push |
 | `drive.yml` | Drive | workflow_dispatch |
 | `faro-20s-render.yml` | Faro 20s render | push, workflow_dispatch |
 | `kanal-statistika.yml` | Kanal statistikasi | workflow_dispatch |
@@ -91,6 +92,7 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 - `remotion.config.ts` (7)
 
 ### scripts/
+- `codemap.py` (196) · files, read, first_comment, symbols, route_of, workflow_info, main
 - `cutout.py` (19) — Kadrdan qahramonni (odam/hayvon/asosiy obyekt) ajratish — rembg, bepul, mahalliy. python3 scripts/cutout.py <kadr.png> <chiqish.png>   → "OK…
 - `drive.mjs` (156) — Google Drive bilan ishlash (egasining Drive'i, OAuth refresh token orqali). Secret'lar: GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET, GDRIVE_REFRE…
 - `fal.mjs` (185) — AI video kliplar yasash: fal.ai (standart) yoki Runway. Ishlatish: FAL_KEY=... RUNWAY_KEY=... node scripts/fal.mjs videos/<nom>.json [16:9|9…
