@@ -17,7 +17,7 @@
 | `blender` | 3 | 637 |
 | `bot` | 4 | 1048 |
 | `cloudflare/remotion-runner/src` | 1 | 101 |
-| `scripts` | 30 | 3040 |
+| `scripts` | 32 | 3668 |
 | `src` | 6 | 292 |
 | `src/scenes` | 4 | 222 |
 | `src/videos` | 2 | 114 |
@@ -98,6 +98,8 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 - `fal.mjs` (185) — AI video kliplar yasash: fal.ai (standart) yoki Runway. Ishlatish: FAL_KEY=... RUNWAY_KEY=... node scripts/fal.mjs videos/<nom>.json [16:9|9…
 - `gemini-omni.mjs` (99) — Gemini Omni video (Interactions API) — fal.mjs ("model": "google/...") va gemini-video.mjs ("provider": "gemini") uchun YAGONA so'rov va jav… · findVideo, geminiOmniVideo
 - `gemini-video.mjs` (44) — Gemini Omni video generation through the Gemini Developer API. Required secret: GEMINI_API_KEY Usage: node scripts/gemini-video.mjs videos/<…
+- `graf-ts.cjs` (151)
+- `graf.py` (477) · F, files, alias_roots, resolve, resolve_py, parse_py, ts_helper, parse_js_ast, parse_js_regex, build, origin, callers, +4
 - `kadrlar.mjs` (32) — Tekshiruv uchun kadrlar: har sahnadan 2 ta kadr (o'rtasi va oxiriga yaqin), kichik o'lchamda. Ishlatish: node scripts/kadrlar.mjs videos/<no…
 - `kanal-statistika.mjs` (19) — THROUGH TIME kanal statistikasi (Aron agenti uchun). node scripts/kanal-statistika.mjs → JSON (stdout)
 - `kutubxona.mjs` (46) — Musiqa kutubxonasi: egasi yuklagan tekin treklar (Pixabay, YouTube Audio Library...). node scripts/kutubxona.mjs qosh <fayl.mp3> "<nom>" "<t…
