@@ -13,11 +13,11 @@ jobs:
           p.on('console', m => console.log('console:', m.text())); p.on('requestfailed', r => console.log('FAIL', r.url().slice(0,120), r.failure()?.errorText));
           await p.goto('https://faro-kanal-bot.othermobileapps5.workers.dev/qor', { waitUntil: 'networkidle', timeout: 60000 });
           const t0=Date.now(); await p.waitForFunction(()=>document.getElementById('yuk')?.hidden===true,null,{timeout:60000}).catch(()=>{}); console.log('console: yuklandi', Date.now()-t0, 'ms'); await p.waitForTimeout(1500); await p.screenshot({ path: 'q1.png' });
-          for (let i=0;i<3;i++){ await p.mouse.dblclick(133,413); await p.waitForTimeout(900); } await p.waitForTimeout(6000); await p.screenshot({ path: 'q2.png' }); await p.mouse.dblclick(133,413); await p.waitForTimeout(6000); await p.screenshot({ path: 'q4.png' }); await p.click('#b-leg'); await p.click('#b-leg'); await p.click('.kun[data-t="2"]'); await p.waitForTimeout(6000); await p.screenshot({ path: 'q3.png' });
+          await p.click('#b-yol'); await p.waitForTimeout(25000); await p.screenshot({ path: 'q2.png' }); await p.evaluate(()=>document.querySelector('#yrl button')?.click()); await p.waitForTimeout(6000); await p.screenshot({ path: 'q4.png' }); await p.click('#b-leg'); await p.click('.kun[data-t="2"]'); await p.waitForTimeout(6000); await p.screenshot({ path: 'q3.png' });
           await b.close();
           J
           node s.mjs
-          curl -s -o yp.py https://raw.githubusercontent.com/${{ github.repository }}/claude/qor-sinov/scripts/yollar.py && python3 yp.py yollar.json
+          curl -s -o yp.py https://raw.githubusercontent.com/${{ github.repository }}/claude/qor-sinov/scripts/yollar.py && true
           S=https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer
           curl -s "$S/layers?f=json" | python3 -c "import sys,json;[print('LAYER',l['id'],l['name'],l.get('minScale'),l.get('maxScale'),l.get('type')) for l in json.load(sys.stdin)['layers']]"
           B=-14000000,2800000,-7300000,6500000
