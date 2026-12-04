@@ -20,5 +20,6 @@ jobs:
           S=https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer
           curl -s "$S/layers?f=json" | python3 -c "import sys,json;[print('LAYER',l['id'],l['name'],l.get('minScale'),l.get('maxScale'),l.get('type')) for l in json.load(sys.stdin)['layers']]"
           B=-14000000,2800000,-7300000,6500000
-          for L in 3 4 7; do for D in 96 12; do curl -s -o t_${L}_${D}.png "$S/export?bbox=$B&bboxSR=3857&imageSR=3857&size=600,330&format=png32&transparent=true&dpi=$D&layers=show:$L&f=image"; echo "EXP $L $D $(stat -c%s t_${L}_${D}.png) $(file -b t_${L}_${D}.png|cut -c1-40)"; done; done
+          curl -s "$S/0?f=json" | python3 -c "import sys,json;d=json.load(sys.stdin);print('INFO',{k:v for k,v in d.items() if k not in('fields','drawingInfo','extent')})" | cut -c1-1500
+          for W in 600 1500 2500 4000; do H=$((W*55/100)); curl -s -o t_$W.png "$S/export?bbox=$B&bboxSR=3857&imageSR=3857&size=$W,$H&format=png32&transparent=true&dpi=96&layers=show:3&f=image"; echo "EXP $W $(stat -c%s t_$W.png)"; done
           git init -q k && cd k && git remote add o https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} && git fetch -q o +refs/heads/kadrlar:refs/remotes/o/kadrlar && git checkout -q -b kadrlar refs/remotes/o/kadrlar && mkdir -p qor && cp ../q*.png ../t_*.png qor/ && git -c user.name=b -c user.email=b@b add qor && git -c user.name=b -c user.email=b@b commit -qm qor && git push -q o kadrlar
