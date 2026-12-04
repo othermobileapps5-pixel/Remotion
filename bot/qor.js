@@ -64,9 +64,9 @@ html,body{margin:0;height:100%;background:#05070c;color:var(--ink);font:15px/1.4
 .sw span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .sw i{width:14px;height:10px;border-radius:3px;display:inline-block;border:1px solid rgba(255,255,255,.3)}
 .sw img{width:16px;height:12px}
-.yrl{margin-top:8px;max-height:26vh;overflow:auto;padding:0 2px}
+.yrl{margin-top:8px;max-height:17vh;overflow:auto;padding:0 2px}
 .yrl .t{font-size:12px;color:var(--mute);font-weight:700;margin-bottom:4px}
-.yrl button{display:flex;width:100%;align-items:center;gap:8px;min-height:40px;padding:4px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
+.yrl button{display:flex;width:100%;align-items:center;gap:8px;min-height:40px;padding:2px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
 .yrl .m{margin-left:auto;font-weight:800;white-space:nowrap}
 .yrl small{color:var(--mute)}
 .sh{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:22px;padding:0 4px;border-radius:5px 5px 9px 9px;background:#1e4fb8;border:2px solid #fff;border-top:5px solid #d22;color:#fff;font:800 11.5px/1 Overpass,system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.6)}
