@@ -17,4 +17,4 @@ jobs:
           await b.close();
           J
           node s.mjs
-          git init -q k && cd k && git remote add o https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} && git fetch -q o kadrlar && git checkout -q -b kadrlar o/kadrlar && mkdir -p qor && cp ../q*.png qor/ && git -c user.name=b -c user.email=b@b add qor && git -c user.name=b -c user.email=b@b commit -qm qor && git push -q o kadrlar
+          git init -q k && cd k && git remote add o https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} && git fetch -q o +refs/heads/kadrlar:refs/remotes/o/kadrlar && git checkout -q -b kadrlar refs/remotes/o/kadrlar && mkdir -p qor && cp ../q*.png qor/ && git -c user.name=b -c user.email=b@b add qor && git -c user.name=b -c user.email=b@b commit -qm qor && git push -q o kadrlar
