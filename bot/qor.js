@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;background:#05070c;color:var(--ink);font:15px/1.4
 .fon{filter:saturate(1.15) contrast(1.08) brightness(.82)}
 .st{color:#fff;font:800 12px/1 Overpass,system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap;pointer-events:none;text-align:center}
 .soya{mix-blend-mode:multiply}
-.yumshoq{filter:blur(.8px) saturate(2.6) brightness(1.5) contrast(1.2) drop-shadow(0 0 6px rgba(200,235,255,.9))}
+.yumshoq{filter:blur(.5px) grayscale(.7) brightness(2.6) contrast(1.1) drop-shadow(0 0 3px #d8f0ff) drop-shadow(0 0 9px rgba(120,190,255,.9))}
 .yorqin{filter:blur(2.2px) saturate(1.5) drop-shadow(0 0 6px rgba(255,255,255,.55))}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head>
