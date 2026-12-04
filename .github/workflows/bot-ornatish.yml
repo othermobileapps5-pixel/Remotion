@@ -122,6 +122,7 @@ jobs:
             {"command":"trend","description":"Trendlar: /trend usa, /trend spanish, /trend usa trucking"},
             {"command":"bugun","description":"Tomy: videoni hozir yasash (tanlash)"},
             {"command":"aitrend","description":"AI kontent trendi: /aitrend usa, /aitrend spanish"},
+            {"command":"qor","description":"AQSh qor xaritasi (NOAA, jonli)"},
             {"command":"tomy","description":"Tomy — kunlik video agenti: jadval va rejimlar"},
             {"command":"sozlama","description":"Tomy sozlamasi (jadval, til, soat)"},
             {"command":"tahlil","description":"Kanal statistikasi va g‘oyalar"},
