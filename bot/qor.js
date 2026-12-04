@@ -18,14 +18,16 @@ export const QOR_HTML = `<!DOCTYPE html>
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:#d8cbb2;color:var(--ink);font:15px/1.45 Overpass,system-ui,-apple-system,sans-serif;overflow:hidden}
 #map{position:fixed;inset:0;background:#d8cbb2}
-.yumshoq{filter:blur(1.6px) saturate(1.35) contrast(1.05);mix-blend-mode:multiply}
+.fon{filter:sepia(.55) saturate(1.25) hue-rotate(-8deg) brightness(.97) contrast(1.08)}
+.soya{mix-blend-mode:multiply}
+.yumshoq{filter:blur(1.4px) saturate(1.6) contrast(1.1)}
 .yorqin{filter:blur(2.2px) saturate(1.5) drop-shadow(0 0 6px rgba(255,255,255,.55))}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head>
 <body>
 <style>
-.top{position:fixed;left:0;right:0;top:0;z-index:1000;padding:calc(env(safe-area-inset-top) + 10px) 64px 18px 14px;background:linear-gradient(rgba(29,24,19,.78),rgba(29,24,19,0));pointer-events:none}
-.top h1{margin:0;font-size:20px;font-weight:800;line-height:1.1}
+.top{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 8px);z-index:1000;padding:8px 14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;pointer-events:none;max-width:calc(100% - 76px)}
+.top h1{margin:0;font-size:18px;font-weight:800;line-height:1.15}
 .top p{margin:3px 0 0;color:var(--mute);font-size:12.5px}
 .fab{position:fixed;right:10px;z-index:1000;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:20px;cursor:pointer}
 #men{top:calc(env(safe-area-inset-top) + 10px)}#yangila{top:calc(env(safe-area-inset-top) + 62px)}
@@ -109,13 +111,16 @@ function xabar(t) { const e = $('toast'); e.textContent = t; e.hidden = false; c
 
 const map = L.map('map', { zoomControl: false, minZoom: 2, maxZoom: 10, zoomSnap: 0.1 });
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
-L.tileLayer(ESRI + 'World_Terrain_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Esri, USGS · NOAA/NWS', maxNativeZoom: 13 }).addTo(map);
+// fon: qumrang relyef + kuchli tog' soyalari (3D ko'rinish) + nozik yozuvlar
+map.createPane('fon'); map.getPane('fon').style.zIndex = 150; map.getPane('fon').className += ' fon';
+L.tileLayer(ESRI + 'World_Terrain_Base/MapServer/tile/{z}/{y}/{x}', { pane: 'fon', attribution: 'Esri, USGS · NOAA/NWS', maxNativeZoom: 13 }).addTo(map);
+L.tileLayer(ESRI + 'Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', { pane: 'fon', maxNativeZoom: 16, opacity: 0.75, className: 'soya' }).addTo(map);
 map.createPane('yorliq'); map.getPane('yorliq').style.zIndex = 450; map.getPane('yorliq').style.pointerEvents = 'none';
-L.tileLayer(ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { pane: 'yorliq', maxNativeZoom: 13, opacity: 0.85 }).addTo(map);
+L.tileLayer(ESRI + 'Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { pane: 'yorliq', maxNativeZoom: 16 }).addTo(map);
 // butun AQSh (48 shtat): telefon tor — bir oz qirqib bo'lsa ham kattaroq ko'rsatamiz
 function sigdir() {
   const w = innerWidth, ph = document.querySelector('.panel').offsetHeight;
-  if (w < 600) map.setView([38.6, -97.5], Math.log2(w / 256 * 360 / 52));
+  if (w < 600) map.setView([39.2, -98], Math.log2(w / 256 * 360 / 44));
   else map.fitBounds([[24.3, -124.9], [49.4, -66.9]], { paddingTopLeft: [10, 60], paddingBottomRight: [10, ph + 10] });
 }
 sigdir();
@@ -153,7 +158,7 @@ kadr.forEach((k) => k.set(true));
 
 function korsat(t) {
   holat.t = t;
-  kadr.forEach((k, i) => k.opacity(i === t ? (i === 0 ? 0.85 : 0.8) : 0));
+  kadr.forEach((k, i) => k.opacity(i === t ? 0.9 : 0));
   for (const b of document.querySelectorAll('.kun')) b.setAttribute('aria-pressed', +b.dataset.t === t);
   $('izoh').textContent = IZOH[t];
   if (holat.wssi && (wssiObj?.kun !== (t || 1))) { wssiQayta(); wssiObj.kun = t || 1; }
