@@ -18,7 +18,7 @@ export const QOR_HTML = `<!DOCTYPE html>
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:#d8cbb2;color:var(--ink);font:15px/1.45 Overpass,system-ui,-apple-system,sans-serif;overflow:hidden}
 #map{position:fixed;inset:0;background:#d8cbb2}
-.fon{filter:sepia(.55) saturate(1.25) hue-rotate(-8deg) brightness(.97) contrast(1.08)}
+.fon{filter:sepia(.5) saturate(1.3) hue-rotate(-10deg) brightness(.93) contrast(1.3)}
 .soya{mix-blend-mode:multiply}
 .yumshoq{filter:blur(1.4px) saturate(1.6) contrast(1.1)}
 .yorqin{filter:blur(2.2px) saturate(1.5) drop-shadow(0 0 6px rgba(255,255,255,.55))}
@@ -114,13 +114,13 @@ const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 // fon: qumrang relyef + kuchli tog' soyalari (3D ko'rinish) + nozik yozuvlar
 map.createPane('fon'); map.getPane('fon').style.zIndex = 150; map.getPane('fon').className += ' fon';
 L.tileLayer(ESRI + 'World_Terrain_Base/MapServer/tile/{z}/{y}/{x}', { pane: 'fon', attribution: 'Esri, USGS · NOAA/NWS', maxNativeZoom: 13 }).addTo(map);
-L.tileLayer(ESRI + 'Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', { pane: 'fon', maxNativeZoom: 16, opacity: 0.75, className: 'soya' }).addTo(map);
+L.tileLayer(ESRI + 'Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', { pane: 'fon', maxNativeZoom: 16, opacity: 1, className: 'soya' }).addTo(map);
 map.createPane('yorliq'); map.getPane('yorliq').style.zIndex = 450; map.getPane('yorliq').style.pointerEvents = 'none';
 L.tileLayer(ESRI + 'Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { pane: 'yorliq', maxNativeZoom: 16 }).addTo(map);
 // butun AQSh (48 shtat): telefon tor — bir oz qirqib bo'lsa ham kattaroq ko'rsatamiz
 function sigdir() {
   const w = innerWidth, ph = document.querySelector('.panel').offsetHeight;
-  if (w < 600) map.setView([39.2, -98], Math.log2(w / 256 * 360 / 44));
+  if (w < 600) map.setView([38.2, -96.8], Math.log2(w / 256 * 360 / 55));
   else map.fitBounds([[24.3, -124.9], [49.4, -66.9]], { paddingTopLeft: [10, 60], paddingBottomRight: [10, ph + 10] });
 }
 sigdir();
@@ -150,7 +150,7 @@ function arcLayer(url, params, opacity, cls) {
 // vaqt chizig'i kadrlari: hammasi oldindan yuklanadi, almashish — shaffoflik bilan (silliq animatsiya)
 const kadr = [arcLayer(SVC.qor, { layers: 'show:3' }, 0, 'yumshoq')];
 for (const d of [1, 6, 11]) kadr.push(arcLayer(SVC.prog, { layers: 'show:' + d }, 0, 'yorqin'));
-const ogoh = arcLayer(SVC.ogoh, { layers: 'show:1', layerDefs: JSON.stringify({ 1: "prod_type IN ('" + QISH.map((x) => x[0]).join("','") + "')" }) }, 0.5);
+const ogoh = arcLayer(SVC.ogoh, { layers: 'show:1', layerDefs: JSON.stringify({ 1: "prod_type IN ('" + QISH.map((x) => x[0]).join("','") + "')" }) }, 0.38);
 let wssiObj = null; // Yo'l xavfi: vaqt chizig'idagi kunga mos (Hozir/Bugun → 1-kun)
 function wssiQayta() { if (wssiObj) wssiObj.set(false); wssiObj = holat.wssi ? arcLayer(SVC.wssi, { layers: 'show:' + (holat.t || 1) }, 0.55, 'yumshoq') : null; if (wssiObj) wssiObj.set(true); }
 const holat = { t: 0, ogoh: true, wssi: false };
