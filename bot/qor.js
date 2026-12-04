@@ -18,12 +18,16 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1
 .top{position:fixed;left:0;right:0;top:0;z-index:1000;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:linear-gradient(var(--bg),rgba(11,18,32,0));pointer-events:none}
 .top h1{margin:0;font-size:20px;font-weight:800;letter-spacing:.2px}
 .top p{margin:2px 0 0;color:var(--mute);font-size:13px}
-.panel{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:1000;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:18px;padding:12px;max-width:520px;margin:0 auto}
+.panel{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:1000;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:8px;max-width:560px;margin:0 auto}
+.row{gap:6px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.chip{flex:1 1 30%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-weight:700;font-size:14px;padding:8px 10px;cursor:pointer}
+.chip{flex:1 1 auto;min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-weight:700;font-size:13.5px;padding:6px 10px;cursor:pointer;white-space:nowrap}
+.chip.ib{flex:0 0 44px;padding:0;font-size:18px}
 .chip[aria-pressed=true]{background:var(--acc);color:#04121f;border-color:transparent}
 .days{margin-top:8px}.days .chip{flex:1 1 20%;min-height:38px;font-size:13px}
-.leg{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:22vh;overflow:auto}
+.leg{margin-top:8px;display:flex;flex-direction:column;gap:6px;max-height:30vh;overflow:auto;padding:0 4px 4px}
+.leg[hidden]{display:none}.mini{margin-top:6px;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mute);padding:0 4px}
+.mini .bar{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#b4c8c8,#5cc7c0,#5aa7d6,#4f74d0,#4a3fd0,#6b2fd0,#8f10c8,#b020b0,#a8205a,#8a3b3b)}
 .leg .t{font-size:12px;color:var(--mute);font-weight:700}
 .sw{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--ink)}
 .sw span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
@@ -49,9 +53,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1
 <div class="toast" id="toast"></div>
 <div class="panel">
   <div class="row">
-    <button class="chip" id="b-qor" aria-pressed="true">Qor qalinligi</button>
-    <button class="chip" id="b-ogoh" aria-pressed="true">Ogohlantirish</button>
-    <button class="chip" id="b-wssi" aria-pressed="false">Yo'l xavfi</button>
+    <button class="chip" id="b-qor" aria-pressed="true">❄️ Qor</button>
+    <button class="chip" id="b-ogoh" aria-pressed="true">⚠️ Ogohlantirish</button>
+    <button class="chip" id="b-wssi" aria-pressed="false">🛣 Yo'l xavfi</button>
+    <button class="chip ib" id="b-leg" aria-expanded="false" aria-label="Belgilar">ⓘ</button>
   </div>
   <div class="row days" id="kunlar" hidden>
     <button class="chip" data-k="1" aria-pressed="true">Bugun</button>
@@ -59,7 +64,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1
     <button class="chip" data-k="3" aria-pressed="false">3-kun</button>
     <button class="chip" data-k="4" aria-pressed="false">1–3 kun</button>
   </div>
-  <div class="leg" id="leg"></div>
+  <div class="mini" id="mini"><span>yupqa</span><span class="bar"></span><span>qalin qor</span></div>
+  <div class="leg" id="leg" hidden></div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -85,10 +91,15 @@ const QISH = [
 ];
 const WSSI_RANG = [['Winter Weather Area', '#a3c7ff', 'Ehtiyot bo\\'ling'], ['Minor', '#4f9dfb', 'Kichik'], ['Moderate', '#f6d04d', "O'rta"], ['Major', '#f28a2e', 'Kuchli'], ['Extreme', '#d93a3a', "Juda xavfli"]];
 
-const map = L.map('map', { zoomControl: false, attributionControl: true, minZoom: 3, maxZoom: 10, worldCopyJump: false }).setView([39.5, -98.5], 4);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', { attribution: '© OpenStreetMap · © CARTO · NOAA/NWS', subdomains: 'abcd' }).addTo(map);
-const yorliq = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', pane: 'shadowPane' }).addTo(map);
-if (window.innerWidth > 700) map.setView([39.5, -97], 5);
+const map = L.map('map', { zoomControl: false, attributionControl: true, minZoom: 2, maxZoom: 10, zoomSnap: 0.25 }).setView([39.5, -98.5], 4);
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
+L.tileLayer(ESRI + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Esri, HERE, Garmin, © OpenStreetMap · NOAA/NWS', maxNativeZoom: 16 }).addTo(map);
+map.createPane('yorliq'); map.getPane('yorliq').style.zIndex = 450; map.getPane('yorliq').style.pointerEvents = 'none';
+L.tileLayer(ESRI + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { pane: 'yorliq', maxNativeZoom: 16 }).addTo(map);
+// butun AQSh (48 shtat) ekranga sig'sin — tepadagi sarlavha va pastdagi panelni hisobga olib
+const AQSH = [[24.3, -124.9], [49.4, -66.9]];
+function sigdir() { const ph = document.querySelector('.panel').offsetHeight; map.fitBounds(AQSH, { paddingTopLeft: [8, 70], paddingBottomRight: [8, ph + 16] }); }
+requestAnimationFrame(sigdir);
 
 // ArcGIS export → bitta rasm (ekran o'lchamida), xarita siljiganda yangilanadi
 function arcLayer(url, params, opacity) {
@@ -132,7 +143,7 @@ fetch(SVC.qor + '/legend?f=json').then((r) => r.json()).then((j) => {
 
 function legenda() {
   let h = '';
-  if (holat.qor) h += '<div class="t">Qor qalinligi (NOHRSC)</div>' + qorLeg;
+  if (holat.qor) h += '<div class="t">Qor qalinligi, dyuym (NOHRSC)</div>' + qorLeg;
   if (holat.ogoh) h += '<div class="t">Qishki ogohlantirishlar (NWS, jonli)</div><div class="sw">' + QISH.slice(0, 8).map((x) => '<span><i style="background:' + x[1] + '"></i>' + esc(x[2]) + '</span>').join('') + '</div>';
   if (holat.wssi) h += '<div class="t">Yo\\'l xavfi — Winter Storm Severity Index</div><div class="sw">' + WSSI_RANG.map((x) => '<span><i style="background:' + x[1] + '"></i>' + esc(x[2]) + '</span>').join('') + '</div>';
   $('leg').innerHTML = h || '<div class="t">Qatlam tanlang</div>';
@@ -143,9 +154,11 @@ function tugma(id, k, layer) {
     $(id).setAttribute('aria-pressed', holat[k]);
     layer.set(holat[k]);
     if (k === 'wssi') $('kunlar').hidden = !holat.wssi;
+    if (k === 'qor') $('mini').style.display = holat.qor ? '' : 'none';
     legenda(); saqla();
   });
 }
+$('b-leg').addEventListener('click', () => { const l = $('leg'), o = l.hidden; l.hidden = !o; $('b-leg').setAttribute('aria-expanded', o); $('b-leg').setAttribute('aria-pressed', o); });
 tugma('b-qor', 'qor', qor); tugma('b-ogoh', 'ogoh', ogoh); tugma('b-wssi', 'wssi', wssi);
 for (const b of document.querySelectorAll('#kunlar .chip')) b.addEventListener('click', () => {
   holat.kun = +b.dataset.k;
