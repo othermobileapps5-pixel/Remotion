@@ -15,7 +15,7 @@
 | `.claude/skills/yt-script` | 4 | 130 |
 | `.claude/skills/yt-viral` | 3 | 75 |
 | `blender` | 3 | 637 |
-| `bot` | 5 | 1301 |
+| `bot` | 5 | 1323 |
 | `cloudflare/remotion-runner/src` | 1 | 101 |
 | `scripts` | 32 | 3668 |
 | `src` | 6 | 292 |
@@ -83,7 +83,7 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 - `universal.py` (74) — Universal Blender generator — parametrlar GitHub Actions inputlaridan keladi. Bir marta yoziladi; keyingi videolar uchun yangi .py fayl kera… · pose
 
 ### bot/
-- `qor.js` (249) — ❄️ AQSh qor xaritasi — bot serverida (GET /qor). Ma'lumot: NOAA ArcGIS `export` rasmlari (CORS shart emas). - Hozir: qor qalinligi — NOHRSC … · QOR_HTML
+- `qor.js` (271) — ❄️ AQSh qor xaritasi — bot serverida (GET /qor). Ma'lumot: NOAA ArcGIS `export` rasmlari (CORS shart emas). - Hozir: qor qalinligi — NOHRSC … · QOR_HTML
 - `worker.js` (1052) · default
 
 ### cloudflare/remotion-runner/src/
