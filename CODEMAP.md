@@ -1,4 +1,4 @@
-# CODEMAP — Remotion
+# CODEMAP — remotion
 
 > Avtomatik yasaladi (`scripts/codemap.py`). Qo'lda tahrirlamang.
 > Claude: kodni o'qishdan oldin shu faylga qarang — kerakli faylni toping, keyin faqat o'shani o'qing.
@@ -15,7 +15,7 @@
 | `.claude/skills/yt-script` | 4 | 130 |
 | `.claude/skills/yt-viral` | 3 | 75 |
 | `blender` | 3 | 637 |
-| `bot` | 5 | 1332 |
+| `bot` | 5 | 1424 |
 | `cloudflare/remotion-runner/src` | 1 | 101 |
 | `scripts` | 32 | 3668 |
 | `src` | 6 | 292 |
@@ -83,8 +83,8 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 - `universal.py` (74) — Universal Blender generator — parametrlar GitHub Actions inputlaridan keladi. Bir marta yoziladi; keyingi videolar uchun yangi .py fayl kera… · pose
 
 ### bot/
-- `qor.js` (280) — ❄️ AQSh qor xaritasi — bot serverida (GET /qor). Ma'lumot: NOAA ArcGIS `export` rasmlari (CORS shart emas). - Hozir: qor qalinligi — NOHRSC … · QOR_HTML
-- `worker.js` (1052) · default
+- `qor.js` (366) — ❄️ AQSh qor xaritasi — bot serverida (GET /qor). Ma'lumot: NOAA ArcGIS `export` rasmlari (CORS shart emas). - Hozir: qor qalinligi — NOHRSC … · QOR_HTML
+- `worker.js` (1058) · default
 
 ### cloudflare/remotion-runner/src/
 - `index.js` (101) · default
@@ -181,4 +181,4 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 
 ## Eng ko'p import qilinadigan modullar
 
-`types` ×11, `fonts` ×10, `kit` ×7, `util` ×6, `timeline.json` ×4, `Spacecraft` ×3, `gemini-omni.mjs` ×2, `HomePilotAd` ×2, `whip-timeline.json` ×2, `qor.js` ×1, `ScriptVideo` ×1, `namuna.json` ×1, `UzunImzo` ×1, `Muqova` ×1, `VenusRomance` ×1
+`types` ×11, `fonts` ×10, `kit` ×7, `util` ×6, `timeline.json` ×4, `Spacecraft` ×3, `gemini-omni.mjs` ×2, `HomePilotAd` ×2, `whip-timeline.json` ×2, `qor.js` ×1, `yollar.js` ×1, `ScriptVideo` ×1, `namuna.json` ×1, `UzunImzo` ×1, `Muqova` ×1

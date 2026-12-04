@@ -64,6 +64,13 @@ html,body{margin:0;height:100%;background:#05070c;color:var(--ink);font:15px/1.4
 .sw span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .sw i{width:14px;height:10px;border-radius:3px;display:inline-block;border:1px solid rgba(255,255,255,.3)}
 .sw img{width:16px;height:12px}
+.yrl{margin-top:8px;max-height:26vh;overflow:auto;padding:0 2px}
+.yrl .t{font-size:12px;color:var(--mute);font-weight:700;margin-bottom:4px}
+.yrl button{display:flex;width:100%;align-items:center;gap:8px;min-height:40px;padding:4px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
+.yrl .m{margin-left:auto;font-weight:800;white-space:nowrap}
+.yrl small{color:var(--mute)}
+.sh{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:22px;padding:0 4px;border-radius:5px 5px 9px 9px;background:#1e4fb8;border:2px solid #fff;border-top:5px solid #d22;color:#fff;font:800 11.5px/1 Overpass,system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.shm{background:none;border:0}
 .leaflet-container{font:inherit}
 .leaflet-control-attribution{background:rgba(6,10,20,.6)!important;color:#b8c4d6!important;font-size:9.5px}
 .leaflet-control-attribution a{color:#bfe4ff!important}
@@ -84,10 +91,12 @@ html,body{margin:0;height:100%;background:#05070c;color:var(--ink);font:15px/1.4
   <p class="tl-izoh" id="izoh"></p>
   <div class="row">
     <button class="chip" id="b-ogoh" aria-pressed="true">⚠️ Ogohlantirish</button>
-    <button class="chip" id="b-wssi" aria-pressed="false">🛣 Yo'l xavfi</button>
+    <button class="chip" id="b-yol" aria-pressed="false">🛣 Qorli yo'llar</button>
+    <button class="chip" id="b-wssi" aria-pressed="false">🚧 Yo'l xavfi</button>
     <button class="chip" id="b-kos" aria-pressed="false">🛰 Bugungi surat</button>
     <button class="chip ib" id="b-leg" aria-pressed="false" aria-label="Belgilar">ⓘ</button>
   </div>
+  <div class="yrl" id="yrl" hidden></div>
   <div class="leg" id="leg" hidden></div>
 </div>
 
@@ -126,7 +135,7 @@ const kecha = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 const nasa = L.tileLayer('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/' + kecha + '/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg', { pane: 'fon', maxNativeZoom: 9 });
 map.createPane('chegara'); map.getPane('chegara').style.zIndex = 460; map.getPane('chegara').style.pointerEvents = 'none';
 fetch('https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json').then((r) => r.json()).then((us) => {
-  const g = topojson.feature(us, us.objects.states);
+  const g = topojson.feature(us, us.objects.states); shtatlar = g.features;
   L.geoJSON(g, { pane: 'chegara', interactive: false, style: { color: '#ffffff', weight: 0.9, opacity: 0.55, fill: false } }).addTo(map);
   // shtat qisqartmalari — eng katta bo'lak markazida
   for (const f of g.features) {
@@ -137,6 +146,7 @@ fetch('https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json').then((r) =>
   yorliqKorsat();
 }).catch(() => {});
 const KOD = {Alabama:'AL',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE',Florida:'FL',Georgia:'GA',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY'};
+let shtatlar = [];
 const KICHIK = ['CT', 'DE', 'RI', 'NJ', 'MA', 'NH', 'VT', 'MD'];
 const yorliqlar = [];
 function markaz(geo) { // eng katta halqaning og'irlik markazi
@@ -231,6 +241,82 @@ function legenda() {
   $('leg').innerHTML = h;
 }
 
+// ── Qorli interstate yo'llar: NOHRSC qor rasmi (CONUS) har ~1 mil oralab tekshiriladi
+const YD = ['#ffe14d', '#ffa52e', '#ff5a3c', '#ff2fa8'], YDN = ['2 dyuymgacha', '2–6 dyuym', '6–12 dyuym', '12+ dyuym'];
+const yol = { on: false, qatlam: null, ish: null };
+map.createPane('yol'); map.getPane('yol').style.zIndex = 455;
+const R = 6378137, merX = (lon) => lon * Math.PI / 180 * R, merY = (lat) => R * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+function mil(a, b) { const t = Math.PI / 180, dl = (b[1] - a[1]) * t, dn = (b[0] - a[0]) * t, h = Math.sin(dl / 2) ** 2 + Math.cos(a[1] * t) * Math.cos(b[1] * t) * Math.sin(dn / 2) ** 2; return 7917.5 * Math.asin(Math.sqrt(h)); }
+function ichida(pt, geo) { const pol = geo.type === 'Polygon' ? [geo.coordinates] : geo.coordinates; for (const p of pol) { const r = p[0]; let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > pt[1]) !== (r[j][1] > pt[1]) && pt[0] < (r[j][0] - r[i][0]) * (pt[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; if (c) return true; } return false; }
+function shtatOl(pt) { for (const f of shtatlar) { const b = f._b || (f._b = L.geoJSON(f).getBounds()); if (b.contains([pt[1], pt[0]]) && ichida(pt, f.geometry)) return KOD[f.properties.name]; } return ''; }
+async function rasmPiksel(src) { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return { w: c.width, h: c.height, d: x.getImageData(0, 0, c.width, c.height).data }; }
+async function yolHisob() {
+  const B = [-14000000, 2800000, -7300000, 6500000], W = 4000, H = Math.round(W * (B[3] - B[1]) / (B[2] - B[0]));
+  const q = new URLSearchParams({ bbox: B.join(','), bboxSR: 3857, imageSR: 3857, size: W + ',' + H, format: 'png32', transparent: 'true', dpi: 96, layers: 'show:3', f: 'image', _: Math.floor(Date.now() / 9e5) });
+  const [yj, rb, lj] = await Promise.all([
+    fetch('/yollar').then((r) => r.json()),
+    fetch('/qor-rasm?' + q).then((r) => { if (!r.ok) throw new Error('rasm'); return r.blob(); }),
+    fetch(SVC.qor + '/legend?f=json').then((r) => r.json()).catch(() => ({})),
+  ]);
+  const img = await rasmPiksel(URL.createObjectURL(rb));
+  // legenda ranglari → qalinlik darajasi (0..3)
+  const lg = []; const l3 = (lj.layers || []).find((x) => x.layerId === 3) || (lj.layers || [])[0];
+  for (const it of (l3 && l3.legend) || []) { try { const p = await rasmPiksel('data:' + it.contentType + ';base64,' + it.imageData); const i = 4 * (Math.floor(p.h / 2) * p.w + Math.floor(p.w / 2)); const n = (String(it.label).match(/[\\d.]+/g) || []).map(Number); if (!n.length || p.d[i + 3] < 50) continue; const lo = n[0]; lg.push([p.d[i], p.d[i + 1], p.d[i + 2], lo < 2 ? 0 : lo < 6 ? 1 : lo < 12 ? 2 : 3]); } catch {} }
+  function daraja(lon, lat) {
+    const c = Math.floor((merX(lon) - B[0]) / (B[2] - B[0]) * W), r = Math.floor((B[3] - merY(lat)) / (B[3] - B[1]) * H);
+    if (c < 0 || r < 0 || c >= W || r >= H) return -1;
+    const i = 4 * (r * W + c), d = img.d; if (d[i + 3] < 60) return -1;
+    if (!lg.length) return 1;
+    let best = 0, bd = 1e9; for (const g of lg) { const e = (g[0] - d[i]) ** 2 + (g[1] - d[i + 1]) ** 2 + (g[2] - d[i + 2]) ** 2; if (e < bd) { bd = e; best = g[3]; } } return best;
+  }
+  const natija = [], hammasi = L.layerGroup(), qorli = L.layerGroup(), belgi = L.layerGroup();
+  for (const [nom, chiz] of Object.entries(yj)) {
+    let jami = 0, maks = 0; const sht = new Set(), bo = [], qism = [];
+    for (const ln of chiz) {
+      L.polyline(ln.map((p) => [p[1], p[0]]), { pane: 'yol', color: '#fff', weight: 1.3, opacity: 0.45, interactive: false }).addTo(hammasi);
+      let joriy = null;
+      for (let i = 1; i < ln.length; i++) {
+        const a = ln[i - 1], b = ln[i], dm = mil(a, b), n = Math.max(1, Math.ceil(dm));
+        for (let k = 0; k < n; k++) {
+          const t0 = k / n, t1 = (k + 1) / n, p0 = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], p1 = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1];
+          const dz = daraja((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2);
+          if (dz < 0) { joriy = null; continue; }
+          jami += dm / n; maks = Math.max(maks, dz);
+          if (!joriy || joriy.dz !== dz) { joriy = { dz, pts: [[p0[1], p0[0]]] }; qism.push(joriy); }
+          joriy.pts.push([p1[1], p1[0]]);
+          if (k % 15 === 0) bo.push(p1);
+        }
+      }
+    }
+    if (jami < 3) continue;
+    for (const p of bo.filter((_, i) => i % 4 === 0)) { const s = shtatOl(p); if (s) sht.add(s); }
+    const r = { nom, mil: Math.round(jami), maks, sht: [...sht], qism };
+    const matn = '<b>' + esc(nom) + '</b> — ' + r.mil + ' mil qorli hududdan o\\'tadi<br><small>' + esc(r.sht.join(', ')) + ' · eng qalin: ' + YDN[maks] + '</small>';
+    for (const q of qism) { L.polyline(q.pts, { pane: 'yol', color: '#000', weight: 7, opacity: 0.45, interactive: false }).addTo(qorli); L.polyline(q.pts, { pane: 'yol', color: YD[q.dz], weight: 4, opacity: 1 }).bindPopup(matn).addTo(qorli); }
+    const eng = qism.reduce((x, y) => (y.pts.length > x.pts.length ? y : x));
+    r.markaz = eng.pts[Math.floor(eng.pts.length / 2)]; r.chegara = L.latLngBounds(qism.flatMap((q) => q.pts));
+    L.marker(r.markaz, { pane: 'yol', icon: L.divIcon({ className: 'shm', html: '<span class="sh">' + esc(nom.replace('I-', '')) + '</span>', iconSize: [34, 24] }) }).bindPopup(matn).addTo(belgi);
+    natija.push(r);
+  }
+  natija.sort((a, b) => b.mil - a.mil);
+  return { natija, hammasi, qorli, belgi };
+}
+function yolRoyxat(n) {
+  const jami = n.reduce((s, r) => s + r.mil, 0);
+  $('yrl').innerHTML = '<div class="t">Qorli interstate yo\\'llar — hozir (≈ ' + jami + ' mil)</div>' + (n.length ? n.map((r, i) => '<button data-i="' + i + '"><span class="sh">' + esc(r.nom.replace('I-', '')) + '</span><span>' + esc(r.nom) + '<br><small>' + esc(r.sht.join(', ')) + ' · ' + YDN[r.maks] + '</small></span><span class="m">' + r.mil + ' mil</span></button>').join('') : '<small>Hozir interstate yo\\'llarda qor yo\\'q</small>') + '<small>Yo\\'l bo\\'yida qor yotgan qism (NOHRSC). Yo\\'l tozalangan bo\\'lishi mumkin — 511 ni tekshiring.</small>';
+  for (const b of $('yrl').querySelectorAll('button[data-i]')) b.addEventListener('click', () => map.fitBounds(n[+b.dataset.i].chegara, { padding: [30, 30], maxZoom: 8 }));
+}
+async function yolYoq(v) {
+  yol.on = v; $('b-yol').setAttribute('aria-pressed', v); $('yrl').hidden = !v;
+  if (!v) { if (yol.qatlam) for (const l of ['hammasi', 'qorli', 'belgi']) map.removeLayer(yol.qatlam[l]); return; }
+  if (!yol.ish) { $('yrl').innerHTML = '<small>Yo\\'llar hisoblanmoqda…</small>'; yuklanish(1); yol.ish = yolHisob().finally(() => yuklanish(-1)); }
+  try { yol.qatlam = await yol.ish; } catch { yol.ish = null; $('yrl').innerHTML = '<small>Hisoblab bo\\'lmadi — qayta bosing</small>'; return; }
+  if (!yol.on) return;
+  for (const l of ['hammasi', 'qorli', 'belgi']) yol.qatlam[l].addTo(map);
+  yolRoyxat(yol.qatlam.natija);
+}
+$('b-yol').addEventListener('click', () => yolYoq(!yol.on));
+
 // tugmalar
 for (const b of document.querySelectorAll('.kun')) b.addEventListener('click', () => { toxta(); korsat(+b.dataset.t); });
 let anim = null;
@@ -270,7 +356,7 @@ $('men').addEventListener('click', () => {
   }, () => xabar('Joylashuvga ruxsat berilmadi'), { timeout: 10000 });
 });
 function vaqtYoz() { $('vaqt').textContent = 'NOAA · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' da yangilandi'; }
-function hammasi() { kadr.forEach((k) => k.yangila()); ogoh.yangila(); if (wssiObj) wssiObj.yangila(); vaqtYoz(); }
+function hammasi() { if (yol.qatlam) { yolYoq(false); yol.ish = null; yol.qatlam = null; } kadr.forEach((k) => k.yangila()); ogoh.yangila(); if (wssiObj) wssiObj.yangila(); vaqtYoz(); }
 $('yangila').addEventListener('click', () => { hammasi(); xabar('Yangilandi'); });
 vaqtYoz();
 setInterval(hammasi, 15 * 60 * 1000);
