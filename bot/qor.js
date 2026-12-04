@@ -20,7 +20,7 @@ html,body{margin:0;height:100%;background:#d8cbb2;color:var(--ink);font:15px/1.4
 #map{position:fixed;inset:0;background:#d8cbb2}
 .fon{filter:sepia(.5) saturate(1.3) hue-rotate(-10deg) brightness(.93) contrast(1.3)}
 .soya{mix-blend-mode:multiply}
-.yumshoq{filter:blur(1.4px) saturate(1.6) contrast(1.1)}
+.yumshoq{filter:blur(1.2px) saturate(2.2) contrast(1.35) brightness(.92)}
 .yorqin{filter:blur(2.2px) saturate(1.5) drop-shadow(0 0 6px rgba(255,255,255,.55))}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head>
@@ -130,7 +130,7 @@ fetch('https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json').then((r) =>
 // butun AQSh (48 shtat): telefon tor — bir oz qirqib bo'lsa ham kattaroq ko'rsatamiz
 function sigdir() {
   const w = innerWidth, ph = document.querySelector('.panel').offsetHeight;
-  if (w < 600) map.setView([38.2, -96.8], Math.log2(w / 256 * 360 / 55));
+  if (w < 600) map.setView([38.2, -96.2], Math.log2(w / 256 * 360 / 60));
   else map.fitBounds([[24.3, -124.9], [49.4, -66.9]], { paddingTopLeft: [10, 60], paddingBottomRight: [10, ph + 10] });
 }
 sigdir();
