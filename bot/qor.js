@@ -168,7 +168,8 @@ function arcLayer(url, params, opacity, cls, sifat) {
     if (!majburiy && qamrov && zoom === z && qamrov.contains(map.getBounds())) return; // hali qamrovda — so'ramaymiz
     const b = map.getBounds().pad(0.35), s = map.getSize().multiplyBy(1.7 * k).round();
     const sw = map.options.crs.project(b.getSouthWest()), ne = map.options.crs.project(b.getNorthEast());
-    const q = new URLSearchParams({ bbox: [sw.x, sw.y, ne.x, ne.y].join(','), bboxSR: 3857, imageSR: 3857, size: s.x + ',' + s.y, format: 'png32', transparent: 'true', dpi: 96, f: 'image', _: tok, ...p });
+    const q = new URLSearchParams({ bbox: [sw.x, sw.y, ne.x, ne.y].join(','), bboxSR: 3857, imageSR: 3857, size: s.x + ',' + s.y, format: 'png32', transparent: 'true', dpi: Math.max(4, Math.round(96 * Math.min(1, Math.pow(2, z - 8)))), // uzoqda ham: NOAA masshtab chegarasini aylanib o'tish
+      f: 'image', _: tok, ...p });
     const ni = L.imageOverlay(url + '/export?' + q, b, { opacity: 0, interactive: false, className: cls || '' });
     yuklanish(1);
     ni.once('load', () => { yuklanish(-1); if (img) map.removeLayer(img); img = ni; img.setOpacity(op); qamrov = b; zoom = z; if (navbat) { const f = navbat; navbat = null; f(); } });
