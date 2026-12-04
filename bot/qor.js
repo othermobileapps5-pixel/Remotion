@@ -167,14 +167,20 @@ function arcLayer(url, params, opacity, cls, sifat, maxM) {
     if (!on) return;
     const z = map.getZoom();
     if (!majburiy && qamrov && zoom === z && qamrov.contains(map.getBounds())) return; // hali qamrovda — so'ramaymiz
-    const b = map.getBounds().pad(0.35), s = map.getSize().multiplyBy(1.7 * k).round();
+    const vb = map.getBounds().pad(0.35); let b = vb, s = map.getSize().multiplyBy(1.7 * k).round();
+    if (maxM) { // qor: faqat AQSh to'rtburchagi (Kanada chetidagi kesik oq chiziq bo'lmasin)
+      const c = L.latLngBounds([Math.max(b.getSouth(), 24), Math.max(b.getWest(), -126)], [Math.min(b.getNorth(), 49.6), Math.min(b.getEast(), -66)]);
+      if (!c.isValid() || c.getSouth() >= c.getNorth() || c.getWest() >= c.getEast()) return;
+      const pb = map.latLngToContainerPoint(c.getNorthEast()).subtract(map.latLngToContainerPoint(c.getSouthWest()));
+      s = L.point(Math.max(16, Math.abs(pb.x)), Math.max(16, Math.abs(pb.y))).multiplyBy(k * 1.2).round(); b = c;
+    }
     const sw = map.options.crs.project(b.getSouthWest()), ne = map.options.crs.project(b.getNorthEast());
     // NOHRSC uzoqda bo'sh rasm beradi (piksel > ~4 km): kerakli aniqlikda so'raymiz (≤ 4000 px)
     if (maxM) { const m = (ne.x - sw.x) / s.x; if (m > maxM) { const f = Math.min(m / maxM, 4000 / s.x, 4000 / s.y); s.x = Math.round(s.x * f); s.y = Math.round(s.y * f); } }
     const q = new URLSearchParams({ bbox: [sw.x, sw.y, ne.x, ne.y].join(','), bboxSR: 3857, imageSR: 3857, size: s.x + ',' + s.y, format: 'png32', transparent: 'true', dpi: 96, f: 'image', _: tok, ...p });
     const ni = L.imageOverlay(url + '/export?' + q, b, { opacity: 0, interactive: false, className: cls || '' });
     yuklanish(1);
-    ni.once('load', () => { yuklanish(-1); if (img) map.removeLayer(img); img = ni; img.setOpacity(op); qamrov = b; zoom = z; if (navbat) { const f = navbat; navbat = null; f(); } });
+    ni.once('load', () => { yuklanish(-1); if (img) map.removeLayer(img); img = ni; img.setOpacity(op); qamrov = vb; zoom = z; if (navbat) { const f = navbat; navbat = null; f(); } });
     ni.once('error', () => { yuklanish(-1); map.removeLayer(ni); xabar("NOAA javob bermadi — ↻ bosing"); });
     ni.addTo(map);
   }
