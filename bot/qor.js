@@ -6,21 +6,22 @@
 export const QOR_HTML = `<!DOCTYPE html>
 <html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2a241c">
+<meta name="theme-color" content="#05070c">
 <title>AQSh qor xaritasi</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 /* VOICE: yo'l haydovchisi uchun sokin va aniq. IDEA: qog'oz relyef xarita, qor — yorqin, yumshoq dog'.
    PICTURE: butun ekran xarita. COLOUR: qum #d8cbb2 fon, tungi qahva panel #1d1813, qor muz-havorang/binafsha, ogohlantirish pushti.
    TYPE: Overpass. LAYOUT: tepada sarlavha, o'ngda 2 tugma, pastda vaqt chizig'i + qatlamlar. */
-:root{--panel:rgba(29,24,19,.9);--ink:#f6efe3;--mute:#c9bca6;--acc:#8fd3ff;--line:rgba(255,255,255,.14)}
+:root{--panel:rgba(6,10,20,.78);--ink:#f6efe3;--mute:#c9bca6;--acc:#8fd3ff;--line:rgba(255,255,255,.14)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;background:#d8cbb2;color:var(--ink);font:15px/1.45 Overpass,system-ui,-apple-system,sans-serif;overflow:hidden}
-#map{position:fixed;inset:0;background:#d8cbb2}
-.fon{filter:sepia(.5) saturate(1.3) hue-rotate(-10deg) brightness(.93) contrast(1.3)}
+html,body{margin:0;height:100%;background:#05070c;color:var(--ink);font:15px/1.45 Overpass,system-ui,-apple-system,sans-serif;overflow:hidden}
+#map{position:fixed;inset:0;background:#05070c}
+.fon{filter:saturate(1.15) contrast(1.08) brightness(.82)}
+.st{color:#fff;font:800 12px/1 Overpass,system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap;pointer-events:none;text-align:center}
 .soya{mix-blend-mode:multiply}
-.yumshoq{filter:blur(1.2px) saturate(2.2) contrast(1.35) brightness(.92)}
+.yumshoq{filter:blur(1px) saturate(1.6) brightness(1.15) drop-shadow(0 0 5px rgba(190,230,255,.7))}
 .yorqin{filter:blur(2.2px) saturate(1.5) drop-shadow(0 0 6px rgba(255,255,255,.55))}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head>
@@ -52,7 +53,7 @@ html,body{margin:0;height:100%;background:#d8cbb2;color:var(--ink);font:15px/1.4
 .kun small{display:block;font-weight:500;font-size:10.5px;color:var(--mute)}
 .kun[aria-pressed=true]{background:#fff;color:#1d1813;border-color:#fff}.kun[aria-pressed=true] small{color:#5d5040}
 .tl-izoh{margin:6px 2px 0;font-size:12px;color:var(--mute);min-height:1.4em}
-.row{display:flex;gap:6px;margin-top:8px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{flex:1 1 auto;min-height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-weight:700;font-size:13px;padding:4px 8px;cursor:pointer;white-space:nowrap}
 .chip[aria-pressed=true]{background:rgba(143,211,255,.22);border-color:var(--acc)}
 .chip.ib{flex:0 0 40px;padding:0;font-size:17px}
@@ -63,9 +64,9 @@ html,body{margin:0;height:100%;background:#d8cbb2;color:var(--ink);font:15px/1.4
 .sw i{width:14px;height:10px;border-radius:3px;display:inline-block;border:1px solid rgba(255,255,255,.3)}
 .sw img{width:16px;height:12px}
 .leaflet-container{font:inherit}
-.leaflet-control-attribution{background:rgba(29,24,19,.6)!important;color:#d8cbb2!important;font-size:9.5px}
+.leaflet-control-attribution{background:rgba(6,10,20,.6)!important;color:#b8c4d6!important;font-size:9.5px}
 .leaflet-control-attribution a{color:#bfe4ff!important}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#1d1813;color:var(--ink)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0b1222;color:var(--ink)}
 .leaflet-popup-content{margin:10px 12px;font-size:14px}.leaflet-popup-content b{color:#ffa6d6}
 .leaflet-control-zoom{display:none}
 </style>
@@ -83,6 +84,7 @@ html,body{margin:0;height:100%;background:#d8cbb2;color:var(--ink);font:15px/1.4
   <div class="row">
     <button class="chip" id="b-ogoh" aria-pressed="true">⚠️ Ogohlantirish</button>
     <button class="chip" id="b-wssi" aria-pressed="false">🛣 Yo'l xavfi</button>
+    <button class="chip" id="b-kos" aria-pressed="false">🛰 Bugungi surat</button>
     <button class="chip ib" id="b-leg" aria-pressed="false" aria-label="Belgilar">ⓘ</button>
   </div>
   <div class="leg" id="leg" hidden></div>
@@ -116,17 +118,36 @@ function xabar(t) { const e = $('toast'); e.textContent = t; e.hidden = false; c
 
 const map = L.map('map', { zoomControl: false, minZoom: 2, maxZoom: 10, zoomSnap: 0.1 });
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
-// fon: qumrang relyef + kuchli tog' soyalari (3D ko'rinish) + nozik yozuvlar
+// fon: kosmik surat (Esri World Imagery) yoki NASA'ning kechagi haqiqiy surati (VIIRS, bulut va qor ko'rinadi)
 map.createPane('fon'); map.getPane('fon').style.zIndex = 150; map.getPane('fon').className += ' fon';
-L.tileLayer(ESRI + 'World_Terrain_Base/MapServer/tile/{z}/{y}/{x}', { pane: 'fon', attribution: 'Esri, USGS · NOAA/NWS', maxNativeZoom: 13 }).addTo(map);
-L.tileLayer(ESRI + 'Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', { pane: 'fon', maxNativeZoom: 16, opacity: 1, className: 'soya' }).addTo(map);
-map.createPane('yorliq'); map.getPane('yorliq').style.zIndex = 450; map.getPane('yorliq').style.pointerEvents = 'none';
-L.tileLayer(ESRI + 'Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { pane: 'yorliq', maxNativeZoom: 16 }).addTo(map);
+const sunYol = L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'fon', attribution: 'Esri, Maxar · NASA GIBS · NOAA/NWS', maxNativeZoom: 17 }).addTo(map);
+const kecha = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+const nasa = L.tileLayer('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/' + kecha + '/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg', { pane: 'fon', maxNativeZoom: 9 });
 map.createPane('chegara'); map.getPane('chegara').style.zIndex = 460; map.getPane('chegara').style.pointerEvents = 'none';
 fetch('https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json').then((r) => r.json()).then((us) => {
   const g = topojson.feature(us, us.objects.states);
-  L.geoJSON(g, { pane: 'chegara', interactive: false, style: { color: '#4a3726', weight: 1.1, opacity: 0.75, fill: false } }).addTo(map);
+  L.geoJSON(g, { pane: 'chegara', interactive: false, style: { color: '#ffffff', weight: 0.9, opacity: 0.55, fill: false } }).addTo(map);
+  // shtat qisqartmalari — eng katta bo'lak markazida
+  for (const f of g.features) {
+    const k = KOD[f.properties.name]; if (!k) continue;
+    const c = markaz(f.geometry); if (!c) continue;
+    yorliqlar.push([L.marker(c, { pane: 'chegara', interactive: false, icon: L.divIcon({ className: 'st', html: k, iconSize: [30, 14] }) }), KICHIK.includes(k)]);
+  }
+  yorliqKorsat();
 }).catch(() => {});
+const KOD = {Alabama:'AL',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE',Florida:'FL',Georgia:'GA',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY'};
+const KICHIK = ['CT', 'DE', 'RI', 'NJ', 'MA', 'NH', 'VT', 'MD'];
+const yorliqlar = [];
+function markaz(geo) { // eng katta halqaning og'irlik markazi
+  const pol = geo.type === 'Polygon' ? [geo.coordinates] : geo.coordinates;
+  let best = null, bestA = 0;
+  for (const p of pol) { const r = p[0]; let A = 0, x = 0, y = 0;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const t = r[j][0] * r[i][1] - r[i][0] * r[j][1]; A += t; x += (r[j][0] + r[i][0]) * t; y += (r[j][1] + r[i][1]) * t; }
+    if (Math.abs(A) > bestA) { bestA = Math.abs(A); best = [y / (3 * A), x / (3 * A)]; } }
+  return best;
+}
+function yorliqKorsat() { const z = map.getZoom(); for (const [m, kich] of yorliqlar) { const kerak = !kich || z >= 5.5; if (kerak && !map.hasLayer(m)) m.addTo(map); else if (!kerak && map.hasLayer(m)) map.removeLayer(m); } }
+map.on('zoomend', yorliqKorsat);
 // butun AQSh (48 shtat): telefon tor — bir oz qirqib bo'lsa ham kattaroq ko'rsatamiz
 function sigdir() {
   const w = innerWidth, ph = document.querySelector('.panel').offsetHeight;
@@ -213,6 +234,7 @@ $('play').addEventListener('click', () => {
 });
 $('b-ogoh').addEventListener('click', () => { holat.ogoh = !holat.ogoh; $('b-ogoh').setAttribute('aria-pressed', holat.ogoh); ogoh.set(holat.ogoh); legenda(); });
 $('b-wssi').addEventListener('click', () => { holat.wssi = !holat.wssi; $('b-wssi').setAttribute('aria-pressed', holat.wssi); wssiQayta(); if (wssiObj) wssiObj.kun = holat.t || 1; legenda(); });
+$('b-kos').addEventListener('click', () => { const v = !map.hasLayer(nasa); $('b-kos').setAttribute('aria-pressed', v); if (v) { map.removeLayer(sunYol); nasa.addTo(map); xabar('NASA VIIRS · ' + kecha + ' (oq dog\\'lar — qor yoki bulut)'); } else { map.removeLayer(nasa); sunYol.addTo(map); } });
 $('b-leg').addEventListener('click', () => { const l = $('leg'); l.hidden = !l.hidden; $('b-leg').setAttribute('aria-pressed', !l.hidden); });
 korsat(0);
 
