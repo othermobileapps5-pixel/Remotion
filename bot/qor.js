@@ -21,7 +21,8 @@ html,body{margin:0;height:100%;background:#05070c;color:var(--ink);font:15px/1.4
 .fon{filter:saturate(1.15) contrast(1.08) brightness(.82)}
 .st{color:#fff;font:800 12px/1 Overpass,system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap;pointer-events:none;text-align:center}
 .soya{mix-blend-mode:multiply}
-.yumshoq{filter:blur(.5px) grayscale(.7) brightness(2.6) contrast(1.1) drop-shadow(0 0 3px #d8f0ff) drop-shadow(0 0 9px rgba(120,190,255,.9))}
+.qorq{filter:blur(.5px) grayscale(.7) brightness(2.6) contrast(1.1) drop-shadow(0 0 3px #d8f0ff) drop-shadow(0 0 9px rgba(120,190,255,.9))}
+.yumshoq{filter:blur(1px) saturate(1.6) brightness(1.15)}
 .yorqin{filter:blur(2.2px) saturate(1.5) drop-shadow(0 0 6px rgba(255,255,255,.55))}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head>
@@ -159,7 +160,7 @@ sigdir();
 // ArcGIS export → bitta rasm: ekrandan kengroq (surganda qayta yuklanmaydi), kichikroq o'lchamda (tezroq; qatlam baribir yumshoq)
 let kutilmoqda = 0;
 function yuklanish(d) { kutilmoqda = Math.max(0, kutilmoqda + d); $('yuk').hidden = kutilmoqda === 0; }
-function arcLayer(url, params, opacity, cls, sifat) {
+function arcLayer(url, params, opacity, cls, sifat, maxM) {
   let img = null, on = false, tok = 0, op = opacity, qamrov = null, zoom = null, navbat = null;
   const p = { ...params }, k = sifat || 0.6;
   function draw(majburiy) {
@@ -168,8 +169,9 @@ function arcLayer(url, params, opacity, cls, sifat) {
     if (!majburiy && qamrov && zoom === z && qamrov.contains(map.getBounds())) return; // hali qamrovda — so'ramaymiz
     const b = map.getBounds().pad(0.35), s = map.getSize().multiplyBy(1.7 * k).round();
     const sw = map.options.crs.project(b.getSouthWest()), ne = map.options.crs.project(b.getNorthEast());
-    const q = new URLSearchParams({ bbox: [sw.x, sw.y, ne.x, ne.y].join(','), bboxSR: 3857, imageSR: 3857, size: s.x + ',' + s.y, format: 'png32', transparent: 'true', dpi: Math.max(4, Math.round(96 * Math.min(1, Math.pow(2, z - 8)))), // uzoqda ham: NOAA masshtab chegarasini aylanib o'tish
-      f: 'image', _: tok, ...p });
+    // NOHRSC uzoqda bo'sh rasm beradi (piksel > ~4 km): kerakli aniqlikda so'raymiz (≤ 4000 px)
+    if (maxM) { const m = (ne.x - sw.x) / s.x; if (m > maxM) { const f = Math.min(m / maxM, 4000 / s.x, 4000 / s.y); s.x = Math.round(s.x * f); s.y = Math.round(s.y * f); } }
+    const q = new URLSearchParams({ bbox: [sw.x, sw.y, ne.x, ne.y].join(','), bboxSR: 3857, imageSR: 3857, size: s.x + ',' + s.y, format: 'png32', transparent: 'true', dpi: 96, f: 'image', _: tok, ...p });
     const ni = L.imageOverlay(url + '/export?' + q, b, { opacity: 0, interactive: false, className: cls || '' });
     yuklanish(1);
     ni.once('load', () => { yuklanish(-1); if (img) map.removeLayer(img); img = ni; img.setOpacity(op); qamrov = b; zoom = z; if (navbat) { const f = navbat; navbat = null; f(); } });
@@ -186,7 +188,7 @@ function arcLayer(url, params, opacity, cls, sifat) {
 }
 
 // vaqt chizig'i kadrlari: hammasi oldindan yuklanadi, almashish — shaffoflik bilan (silliq animatsiya)
-const kadr = [arcLayer(SVC.qor, { layers: 'show:3' }, 0, 'yumshoq')];
+const kadr = [arcLayer(SVC.qor, { layers: 'show:3' }, 0, 'qorq', 0.6, 3500)];
 for (const d of [1, 6, 11]) kadr.push(arcLayer(SVC.prog, { layers: 'show:' + d }, 0, 'yorqin'));
 const ogoh = arcLayer(SVC.ogoh, { layers: 'show:1', layerDefs: JSON.stringify({ 1: "prod_type IN ('" + QISH.map((x) => x[0]).join("','") + "')" }) }, 0.38);
 let wssiObj = null; // Yo'l xavfi: vaqt chizig'idagi kunga mos (Hozir/Bugun → 1-kun)
