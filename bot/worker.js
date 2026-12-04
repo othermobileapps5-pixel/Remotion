@@ -1,4 +1,5 @@
 import { QOR_HTML } from './qor.js';
+import { YOLLAR } from './yollar.js';
 const QOR_URL = 'https://faro-kanal-bot.othermobileapps5.workers.dev/qor';
 // FARO kanal boti — Cloudflare Worker (Telegram webhook).
 // Miya: Gemini (GEMINI_API_KEY). Keyin Claude qo'shiladi: AI_PROVIDER = "claude" + ANTHROPIC/CLAUDE kaliti.
@@ -1017,6 +1018,11 @@ export default {
       } catch (e) {
         return new Response(String(e.message || e).slice(0, 300), { status: 502 });
       }
+    }
+    if (req.method === 'GET' && new URL(req.url).pathname === '/yollar') return new Response(YOLLAR, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } });
+    if (req.method === 'GET' && new URL(req.url).pathname === '/qor-rasm') { // qor xaritasi: NOHRSC rasmi (piksel o'qish uchun CORS kerak)
+      const r = await fetch('https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer/export' + new URL(req.url).search, { cf: { cacheTtl: 900, cacheEverything: true } });
+      return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/png', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=900' } });
     }
     if (req.method === 'GET' && new URL(req.url).pathname === '/qor') return new Response(QOR_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
     if (req.method !== 'POST') return sahifa(new URL(req.url).pathname);
