@@ -1,4 +1,4 @@
-# CODEMAP — remotion
+# CODEMAP — Remotion
 
 > Avtomatik yasaladi (`scripts/codemap.py`). Qo'lda tahrirlamang.
 > Claude: kodni o'qishdan oldin shu faylga qarang — kerakli faylni toping, keyin faqat o'shani o'qing.
@@ -15,9 +15,9 @@
 | `.claude/skills/yt-script` | 4 | 130 |
 | `.claude/skills/yt-viral` | 3 | 75 |
 | `blender` | 3 | 637 |
-| `bot` | 5 | 1424 |
+| `bot` | 6 | 1427 |
 | `cloudflare/remotion-runner/src` | 1 | 101 |
-| `scripts` | 32 | 3668 |
+| `scripts` | 33 | 3701 |
 | `src` | 6 | 292 |
 | `src/scenes` | 4 | 222 |
 | `src/videos` | 2 | 114 |
@@ -85,6 +85,7 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 ### bot/
 - `qor.js` (366) — ❄️ AQSh qor xaritasi — bot serverida (GET /qor). Ma'lumot: NOAA ArcGIS `export` rasmlari (CORS shart emas). - Hozir: qor qalinligi — NOHRSC … · QOR_HTML
 - `worker.js` (1058) · default
+- `yollar.js` (3) — AQSh interstate yo'llari (Natural Earth 10m, public domain) — scripts/yollar.py bilan yasalgan · YOLLAR
 
 ### cloudflare/remotion-runner/src/
 - `index.js` (101) · default
@@ -124,6 +125,7 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 - `ula.mjs` (106) — Ulash: bir nechta videoni berilgan tartibda silliq o'tishlar bilan bitta videoga ulaydi va Imzo uchun ssenariy yozadi. • Format: "auto" — ko…
 - `uzun-imzo.mjs` (168) — Uzun videoga imzo — butun videoni render qilmasdan. Remotion faqat 3 ta qisqa oynani yasaydi: boshi (hook + subtitr), o'rtasi (obuna eslatma…
 - `whisper_words.py` (51) — Whisper (bepul, mahalliy): videodan so'zlar va vaqtlari + ovoz eng baland 2–3 joy (zoom uchun). python3 scripts/whisper_words.py <16kHz mono…
+- `yollar.py` (33) — AQSh interstate yo'llari -> bot/yollar.json (qor xaritasi uchun). Manba: Natural Earth 10m roads (public domain). · dp
 - `youtube.mjs` (49) — Tayyor videoni YouTube'ga yuklash (YouTube Data API, resumable upload). Kerak: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN. Nom/tavsif/…
 
 ### src/
