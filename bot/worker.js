@@ -1,3 +1,5 @@
+import { QOR_HTML } from './qor.js';
+const QOR_URL = 'https://faro-kanal-bot.othermobileapps5.workers.dev/qor';
 // FARO kanal boti — Cloudflare Worker (Telegram webhook).
 // Miya: Gemini (GEMINI_API_KEY). Keyin Claude qo'shiladi: AI_PROVIDER = "claude" + ANTHROPIC/CLAUDE kaliti.
 // Ishlash: Telegram xabari → (ovoz bo'lsa matnga) → Gemini niyatni aniqlaydi →
@@ -807,7 +809,7 @@ async function onMessage(env, msg) {
   if (text === '🎬 Yangi video') return say(env, chat, 'Qaysi mavzuda? Yozing yoki ovoz yuboring, masalan: «tirakchilar uchun 5 ta tejash usuli».');
   if (text === '/start' || text === '/yordam') {
     await say(env, chat, 'Tugmalar pastda 👇', {
-      reply_markup: { keyboard: [[{ text: '📈 Trend USA' }, { text: '📈 Trend Spanish' }], [{ text: '🤖 AI trend USA' }, { text: '🤖 AI trend Spanish' }], [{ text: '🤖 Tomy' }, { text: '🎬 Yangi video' }], [{ text: '📊 Kanal tahlili' }, { text: '📋 Mavzular' }], [{ text: '❓ Yordam' }]], resize_keyboard: true, is_persistent: true },
+      reply_markup: { keyboard: [[{ text: '📈 Trend USA' }, { text: '📈 Trend Spanish' }], [{ text: '🤖 AI trend USA' }, { text: '🤖 AI trend Spanish' }], [{ text: '🤖 Tomy' }, { text: '🎬 Yangi video' }], [{ text: '📊 Kanal tahlili' }, { text: '📋 Mavzular' }], [{ text: '❄️ Qor xaritasi', web_app: { url: QOR_URL } }, { text: '❓ Yordam' }]], resize_keyboard: true, is_persistent: true },
     });
     return say(env, chat, `Salom! Men kanal botingizman.\n\n• Yozing yoki ovoz yuboring: «Tirakchilik haqida shorts yasa»\n• /tahlil — kanal statistikasi va g'oyalar\n• /trend usa · /trend spanish · /trend usa trucking — trendlar va g'oyalar\n• /aitrend usa · /aitrend spanish — AI bilan yasalgan, eng ko'p ko'rilgan videolar (7 kun)\n• /yangi mavzu — yangi video ssenariysi\n• /bugun — kunlik videoni hozir yasash\n• YouTube havolasini yuboring — referens tahlili (hook, temp, tuzilma, g'oyalar)\n• /mavzular — Tomy'ning mavzular ro'yxati (yopiq repo); «mavzu qo'sh: …» — har qator bitta mavzu\n• /tomy (yoki /sozlama) — Tomy, kunlik video agenti: jadval (English/Español, Uzun/Shorts, soat), muqova\n• Video yuboring + izoh «Imzo: hook» — hook, subtitr, zoom, «Obuna bo'ling» (bepul)\n• Video yuboring + izoh «Qirq» — eng yaxshi 2–3 sahna, ball bilan, Shorts qilib\n• Video yuboring + izoh «Montaj» — eng yaxshi lahzalardan bitta Shorts\n• 2–10 ta videoni albom qilib yuboring + izoh «Ula» — bitta videoga ulayman (Ula shorts / Ula youtube)`);
   }
@@ -823,6 +825,7 @@ async function onMessage(env, msg) {
     return say(env, chat, "🔎 Referensni Gemini ko'ryapti (1–3 daqiqa): hook, tuzilma, temp va bizga moslash g'oyalari. Natija shu yerga keladi.");
   }
   if (text.startsWith('/referens')) return say(env, chat, 'Havolani ham yozing: /referens https://youtu.be/…');
+  if (/^\/?qor\b|qor xarita/i.test(text)) return say(env, chat, "❄️ <b>AQSh qor xaritasi</b> — qor qalinligi, qishki ogohlantirishlar va yo'l xavfi (NOAA, jonli).", { reply_markup: { inline_keyboard: [[{ text: '❄️ Xaritani ochish', web_app: { url: QOR_URL } }], [{ text: '🌐 Brauzerda', url: QOR_URL }]] } });
   if (text.startsWith('/sozlama') || /^\/?tomy\b/i.test(text)) return sozlama(env, chat);
   if (text.startsWith('/mavzular')) return mavzular(env, chat);
   {
@@ -1015,6 +1018,7 @@ export default {
         return new Response(String(e.message || e).slice(0, 300), { status: 502 });
       }
     }
+    if (req.method === 'GET' && new URL(req.url).pathname === '/qor') return new Response(QOR_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
     if (req.method !== 'POST') return sahifa(new URL(req.url).pathname);
     if (req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.WEBHOOK_SECRET) return new Response('no', { status: 403 });
     const u = await req.json();

@@ -43,3 +43,4 @@ Egasi telefon orqali ishlaydi: javoblar **o'zbek tilida**, qisqa va aniq.
 - **Kod xaritasi:** `CODEMAP.md` — kodni o'qishdan oldin shuni oching (token tejash). Kod o'zgarsa: `python3 scripts/codemap.py` va CODEMAP.md ni ham commit qiling.
 
 - **Kod grafi:** `python3 scripts/graf.py find|callers|deps|impact|tests|search NOM` — butun fayllarni o'qish o'rniga shundan foydalaning (token tejash).
+- **Qor xaritasi** (botda «❄️ Qor xaritasi» tugmasi — Telegram ichida ochiladi, yoki /qor; havola `https://faro-kanal-bot.othermobileapps5.workers.dev/qor`): `bot/qor.js` (Leaflet + NOAA ArcGIS `export` rasmlari, CORS shart emas): qor qalinligi (NOHRSC, `show:3`), qishki ogohlantirishlar (NWS `watch_warn_adv` layer 1, `prod_type` filtri, bosilganda tafsilot), yo'l xavfi WSSI (1/2/3-kun, 1–3 kun). Artifact emas — artifact sahifasi tashqi ma'lumot ololmaydi.
