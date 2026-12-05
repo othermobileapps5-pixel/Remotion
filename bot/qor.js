@@ -83,10 +83,10 @@ html,body{margin:0;height:100%;background:#05070c;color:var(--ink);font:15px/1.4
   <div class="tl">
     <button class="play" id="play" aria-label="Animatsiya">▶</button>
     <div class="kunlar" id="kunlar">
-      <button class="kun" data-t="0" aria-pressed="true">Hozir<small>qor qalinligi</small></button>
-      <button class="kun" data-t="1" aria-pressed="false">Bugun<small>yangi qor</small></button>
-      <button class="kun" data-t="2" aria-pressed="false">Ertaga<small>yangi qor</small></button>
-      <button class="kun" data-t="3" aria-pressed="false">3-kun<small>yangi qor</small></button>
+      <button class="kun" data-t="0" aria-pressed="false">Hozir<small>qor qalinligi</small></button>
+      <button class="kun" data-t="1" aria-pressed="true">Bugun<small>qor + yog'ish</small></button>
+      <button class="kun" data-t="2" aria-pressed="false">Ertaga<small>qor + yog'ish</small></button>
+      <button class="kun" data-t="3" aria-pressed="false">3-kun<small>qor + yog'ish</small></button>
     </div>
   </div>
   <p class="tl-izoh" id="izoh"></p>
@@ -121,7 +121,7 @@ const QISH = [
 ];
 const WSSI_RANG = [['#a3c7ff', "Ehtiyot bo'ling"], ['#4f9dfb', 'Kichik'], ['#f6d04d', "O'rta"], ['#f28a2e', 'Kuchli'], ['#d93a3a', 'Juda xavfli']];
 const KUN = [0, 1, 6, 11]; // prognoz qatlami: Day1/2/3 — ≥4 dyuym qor ehtimoli
-const IZOH = ["Hozir yerda turgan qor qalinligi (dyuym)", "Bugun 4+ dyuym yangi qor yog'ish ehtimoli", "Ertaga 4+ dyuym yangi qor yog'ish ehtimoli", "3-kuni 4+ dyuym yangi qor yog'ish ehtimoli"];
+const IZOH = ["Hozir yerda turgan qor qalinligi (dyuym)", "Yerdagi qor + bugun yog'adigan qor (❄ parchalar)", "Yerdagi qor + ertaga yog'adigan qor (❄ parchalar)", "Yerdagi qor + 3-kuni yog'adigan qor (❄ parchalar)"];
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -235,7 +235,7 @@ for (const d of [1, 6, 11]) kadr.push(progLayer(d));
 const ogoh = arcLayer(SVC.ogoh, { layers: 'show:1', layerDefs: JSON.stringify({ 1: "prod_type IN ('" + QISH.map((x) => x[0]).join("','") + "')" }) }, 0.38);
 let wssiObj = null; // Yo'l xavfi: vaqt chizig'idagi kunga mos (Hozir/Bugun → 1-kun)
 function wssiQayta() { if (wssiObj) wssiObj.set(false); wssiObj = holat.wssi ? arcLayer(SVC.wssi, { layers: 'show:' + (holat.t || 1) }, 0.55, 'yumshoq') : null; if (wssiObj) wssiObj.set(true); }
-const holat = { t: 0, ogoh: true, wssi: false };
+const holat = { t: 1, ogoh: true, wssi: false };
 kadr[0].set(true);
 kadr[0].keyin(() => { ogoh.set(holat.ogoh); kadr[1].set(true); kadr[1].keyin(() => { kadr[2].set(true); kadr[2].keyin(() => kadr[3].set(true)); }); });
 
@@ -285,8 +285,8 @@ requestAnimationFrame(yogin);
 
 function korsat(t) {
   holat.t = t;
-  kadr[t].set(true);
-  kadr.forEach((k, i) => k.opacity(i === t ? 0.85 : 0));
+  kadr[0].set(true); kadr[t].set(true); // yerdagi qor har doim ostida, ustida yog'ayotgan qor
+  kadr.forEach((k, i) => k.opacity(i === 0 ? 0.85 : i === t ? 0.8 : 0));
   for (const b of document.querySelectorAll('.kun')) b.setAttribute('aria-pressed', +b.dataset.t === t);
   $('izoh').textContent = IZOH[t];
   if (holat.wssi && (wssiObj?.kun !== (t || 1))) { wssiQayta(); wssiObj.kun = t || 1; }
@@ -306,7 +306,7 @@ function legOl(nom, url, id) {
 legOl('qor', SVC.qor, 3);
 LEG.prog = '<div class="sw"><span><i style="background:#8ff0ff"></i>10–39%</span><span><i style="background:#3f8cff"></i>40–69%</span><span><i style="background:#5a2bff"></i>70%+</span></div>';
 function legenda() {
-  let h = holat.t === 0 ? '<div class="t">Qor qalinligi, dyuym (NOHRSC)</div>' + (LEG.qor || '') : '<div class="t">4+ dyuym qor ehtimoli (WPC)</div>' + (LEG.prog || '<div class="sw"><span><i style="background:#9fd8ff"></i>past</span><span><i style="background:#3d8bff"></i>o\\'rta</span><span><i style="background:#8a2be2"></i>yuqori</span></div>');
+  let h = '<div class="t">Yerdagi qor qalinligi, dyuym (NOHRSC)</div>' + (LEG.qor || '') + (holat.t === 0 ? '' : '<div class="t">Yog\\'adigan qor: 4+ dyuym ehtimoli (WPC)</div>' + (LEG.prog || '<div class="sw"><span><i style="background:#9fd8ff"></i>past</span><span><i style="background:#3d8bff"></i>o\\'rta</span><span><i style="background:#8a2be2"></i>yuqori</span></div>'));
   if (holat.ogoh) h += '<div class="t">Qishki ogohlantirishlar (NWS, jonli)</div><div class="sw">' + QISH.slice(0, 8).map((x) => '<span><i style="background:' + x[1] + '"></i>' + esc(x[2]) + '</span>').join('') + '</div>';
   if (holat.wssi) h += "<div class=\\"t\\">Yo'l xavfi — Winter Storm Severity Index</div><div class=\\"sw\\">" + WSSI_RANG.map((x) => '<span><i style="background:' + x[0] + '"></i>' + esc(x[1]) + '</span>').join('') + '</div>';
   $('leg').innerHTML = h;
@@ -402,7 +402,7 @@ $('b-ogoh').addEventListener('click', () => { holat.ogoh = !holat.ogoh; $('b-ogo
 $('b-wssi').addEventListener('click', () => { holat.wssi = !holat.wssi; $('b-wssi').setAttribute('aria-pressed', holat.wssi); wssiQayta(); if (wssiObj) wssiObj.kun = holat.t || 1; legenda(); });
 $('b-kos').addEventListener('click', () => { const v = !map.hasLayer(nasa); $('b-kos').setAttribute('aria-pressed', v); if (v) { map.removeLayer(sunYol); nasa.addTo(map); xabar('NASA VIIRS · ' + kecha + ' (oq dog\\'lar — qor yoki bulut)'); } else { map.removeLayer(nasa); sunYol.addTo(map); } });
 $('b-leg').addEventListener('click', () => { const l = $('leg'); l.hidden = !l.hidden; $('b-leg').setAttribute('aria-pressed', !l.hidden); });
-korsat(0);
+korsat(1);
 
 // bosilgan joydagi qishki ogohlantirishlar
 map.on('click', async (e) => {
