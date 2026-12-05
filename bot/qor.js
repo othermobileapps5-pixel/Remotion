@@ -23,7 +23,8 @@ html,body{margin:0;height:100%;background:#05070c;color:var(--ink);font:15px/1.4
 .soya{mix-blend-mode:multiply}
 .qorq{filter:saturate(1.5) brightness(1.2) contrast(1.1) drop-shadow(0 0 4px rgba(190,230,255,.85))}
 .yumshoq{filter:blur(1px) saturate(1.6) brightness(1.15)}
-.yorqin{filter:blur(2.2px) saturate(1.5) drop-shadow(0 0 6px rgba(255,255,255,.55))}
+.yorqin{filter:blur(1.6px) grayscale(1) sepia(1) hue-rotate(170deg) saturate(2.2) brightness(1.75) drop-shadow(0 0 4px #e6f6ff) drop-shadow(0 0 12px rgba(110,185,255,.95))}
+.yogin{position:absolute;inset:0;z-index:450;pointer-events:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head>
 <body>
@@ -199,7 +200,8 @@ function arcLayer(url, params, opacity, cls, sifat, maxM) {
     set(v) { if (v && on) return; on = v; if (on) draw(true); else if (img) { map.removeLayer(img); img = null; qamrov = null; } },
     opacity(v) { op = v; if (img) img.setOpacity(v); },
     yangila() { tok = Date.now(); draw(true); },
-    keyin(f) { if (img) f(); else navbat = f; }, // birinchi rasm kelgach — keyingisini boshlash
+    keyin(f) { if (img) f(); else navbat = f; },
+    el() { return img && img.getElement() ? { e: img.getElement(), b: img.getBounds() } : null; }, // birinchi rasm kelgach — keyingisini boshlash
   };
 }
 
@@ -212,6 +214,39 @@ function wssiQayta() { if (wssiObj) wssiObj.set(false); wssiObj = holat.wssi ? a
 const holat = { t: 0, ogoh: true, wssi: false };
 kadr[0].set(true);
 kadr[0].keyin(() => { ogoh.set(holat.ogoh); kadr[1].set(true); kadr[1].keyin(() => { kadr[2].set(true); kadr[2].keyin(() => kadr[3].set(true)); }); });
+
+// ── Yog'ayotgan qor animatsiyasi (Bugun/Ertaga/3-kun): parchalar faqat prognoz hududida ko'rinadi
+const qc = document.createElement('canvas'); qc.className = 'yogin'; map.getContainer().appendChild(qc);
+const qx = qc.getContext('2d'); let parcha = [], dpr = 1, harakat = false, oldingi = 0;
+function olcham() {
+  const s = map.getSize(); dpr = Math.min(2, window.devicePixelRatio || 1);
+  qc.width = s.x * dpr; qc.height = s.y * dpr; qc.style.width = s.x + 'px'; qc.style.height = s.y + 'px';
+  const n = Math.min(700, Math.round(s.x * s.y / 900));
+  parcha = Array.from({ length: n }, () => { const r = Math.random(); return { x: Math.random() * s.x, y: Math.random() * s.y, r: 0.8 + r * 2.2, v: 0.5 + r * 1.4, f: Math.random() * 6.28, a: 0.55 + r * 0.45 }; });
+}
+olcham(); map.on('resize', olcham);
+map.on('movestart zoomstart', () => { harakat = true; }); map.on('moveend zoomend', () => { harakat = false; });
+function yogin(ts) {
+  requestAnimationFrame(yogin);
+  if (ts - oldingi < 30) return; oldingi = ts;
+  const s = map.getSize(); qx.setTransform(dpr, 0, 0, dpr, 0, 0); qx.clearRect(0, 0, s.x, s.y);
+  if (holat.t < 1 || harakat || document.hidden) return;
+  const m = kadr[holat.t].el(); if (!m) return;
+  const t = ts / 1000;
+  qx.globalCompositeOperation = 'source-over';
+  for (const p of parcha) {
+    p.y += p.v; p.x += Math.sin(t * 0.9 + p.f) * 0.35 + 0.15;
+    if (p.y > s.y + 4) { p.y = -4; p.x = Math.random() * s.x; } if (p.x > s.x + 4) p.x = -4;
+    qx.fillStyle = 'rgba(255,255,255,' + p.a + ')'; qx.beginPath(); qx.arc(p.x, p.y, p.r, 0, 6.283); qx.fill();
+    if (p.r > 2) { qx.fillStyle = 'rgba(200,235,255,.25)'; qx.beginPath(); qx.arc(p.x, p.y, p.r * 2.2, 0, 6.283); qx.fill(); }
+  }
+  // niqob: faqat prognoz rasmi bo'yalgan joylarda qoladi
+  const nw = map.latLngToContainerPoint(m.b.getNorthWest()), se = map.latLngToContainerPoint(m.b.getSouthEast());
+  qx.globalCompositeOperation = 'destination-in';
+  try { qx.drawImage(m.e, nw.x, nw.y, se.x - nw.x, se.y - nw.y); } catch {}
+  qx.globalCompositeOperation = 'source-over';
+}
+requestAnimationFrame(yogin);
 
 function korsat(t) {
   holat.t = t;
