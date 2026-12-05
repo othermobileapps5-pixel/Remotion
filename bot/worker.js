@@ -1020,6 +1020,11 @@ export default {
       }
     }
     if (req.method === 'GET' && new URL(req.url).pathname === '/yollar') return new Response(YOLLAR, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } });
+    if (req.method === 'GET' && new URL(req.url).pathname.startsWith('/noaa/')) { // qor xaritasi: NOAA JSON (CORS)
+      const u = new URL(req.url);
+      const r = await fetch('https://mapservices.weather.noaa.gov/' + u.pathname.slice(6) + u.search, { cf: { cacheTtl: 900, cacheEverything: true } });
+      return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=900' } });
+    }
     if (req.method === 'GET' && new URL(req.url).pathname === '/qor-rasm') { // qor xaritasi: NOHRSC rasmi (piksel o'qish uchun CORS kerak)
       const r = await fetch('https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer/export' + new URL(req.url).search, { cf: { cacheTtl: 900, cacheEverything: true } });
       return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/png', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=900' } });
