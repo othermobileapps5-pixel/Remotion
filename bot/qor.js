@@ -23,7 +23,7 @@ html,body{margin:0;height:100%;background:#05070c;color:var(--ink);font:15px/1.4
 .soya{mix-blend-mode:multiply}
 .qorq{filter:saturate(1.5) brightness(1.2) contrast(1.1) drop-shadow(0 0 4px rgba(190,230,255,.85))}
 .yumshoq{filter:blur(1px) saturate(1.6) brightness(1.15)}
-.yorqin{filter:blur(1.6px) grayscale(1) sepia(1) hue-rotate(170deg) saturate(2.2) brightness(1.75) drop-shadow(0 0 4px #e6f6ff) drop-shadow(0 0 12px rgba(110,185,255,.95))}
+.yorqin{filter:drop-shadow(0 0 5px rgba(215,240,255,.95)) drop-shadow(0 0 14px rgba(110,185,255,.75))}
 .yogin{position:absolute;inset:0;z-index:450;pointer-events:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head>
@@ -207,7 +207,31 @@ function arcLayer(url, params, opacity, cls, sifat, maxM) {
 
 // vaqt chizig'i kadrlari: hammasi oldindan yuklanadi, almashish — shaffoflik bilan (silliq animatsiya)
 const kadr = [arcLayer(SVC.qor, { layers: 'show:3' }, 0, 'qorq', 0.6, 3500)];
-for (const d of [1, 6, 11]) kadr.push(arcLayer(SVC.prog, { layers: 'show:' + d }, 0, 'yorqin'));
+// prognoz: NOAA faqat kontur chizadi — poligonlarni olib, o'zimiz oq-ko'k to'ldiramiz
+const PRANG = { S: ['#e8f6ff', 0.32], M: ['#a8d8ff', 0.5], H: ['#5cb0ff', 0.62] };
+function progLayer(id) {
+  const pane = 'prog' + id; map.createPane(pane); const pe = map.getPane(pane); pe.style.zIndex = 420; pe.className += ' yorqin'; pe.style.opacity = 0;
+  let gj = null, on = false, ish = null, nav = null, tok = 0;
+  function ol() {
+    yuklanish(1);
+    ish = fetch('/noaa/vector/rest/services/precip/wpc_prob_winter_precip/MapServer/' + id + '/query?where=1%3D1&outFields=outlook&outSR=4326&maxAllowableOffset=0.01&f=geojson&_=' + tok)
+      .then((r) => r.json()).then((j) => {
+        if (gj) map.removeLayer(gj);
+        gj = L.geoJSON(j, { pane, interactive: false, style: (f) => { const k = String(f.properties.outlook || 'S')[0]; const c = PRANG[k] || PRANG.S; return { color: '#ffffff', weight: 1.2, opacity: 0.85, fillColor: c[0], fillOpacity: c[1] }; } });
+        if (on) gj.addTo(map);
+        yolKesh = null; if (nav) { const f = nav; nav = null; f(); }
+      }).catch(() => xabar("NOAA javob bermadi — ↻ bosing")).finally(() => { yuklanish(-1); ish = null; });
+  }
+  return {
+    set(v) { if (v && on) return; on = v; if (on) { if (gj) gj.addTo(map); else if (!ish) ol(); } else if (gj) map.removeLayer(gj); },
+    opacity(v) { pe.style.opacity = v; },
+    yangila() { tok = Date.now(); if (on) ol(); },
+    keyin(f) { if (gj) f(); else nav = f; },
+    el() { return gj ? { gj } : null; },
+  };
+}
+let yolKesh = null; // niqob yo'li (ekran koordinatalari) — xarita siljiganda qayta quriladi
+for (const d of [1, 6, 11]) kadr.push(progLayer(d));
 const ogoh = arcLayer(SVC.ogoh, { layers: 'show:1', layerDefs: JSON.stringify({ 1: "prod_type IN ('" + QISH.map((x) => x[0]).join("','") + "')" }) }, 0.38);
 let wssiObj = null; // Yo'l xavfi: vaqt chizig'idagi kunga mos (Hozir/Bugun → 1-kun)
 function wssiQayta() { if (wssiObj) wssiObj.set(false); wssiObj = holat.wssi ? arcLayer(SVC.wssi, { layers: 'show:' + (holat.t || 1) }, 0.55, 'yumshoq') : null; if (wssiObj) wssiObj.set(true); }
@@ -232,6 +256,13 @@ function yogin(ts) {
   const s = map.getSize(); qx.setTransform(dpr, 0, 0, dpr, 0, 0); qx.clearRect(0, 0, s.x, s.y);
   if (holat.t < 1 || harakat || document.hidden) return;
   const m = kadr[holat.t].el(); if (!m) return;
+  const kalit = holat.t + ':' + map.getZoom() + ':' + map.getPixelOrigin().toString() + ':' + map.containerPointToLayerPoint([0, 0]).toString();
+  if (!yolKesh || yolKesh.k !== kalit) {
+    const pth = new Path2D();
+    m.gj.eachLayer((l) => { const ll = l.getLatLngs(); const rings = []; (function yig(a) { if (a.length && a[0].lat !== undefined) rings.push(a); else a.forEach(yig); })(ll);
+      for (const rg of rings) rg.forEach((q, i) => { const c = map.latLngToContainerPoint(q); i ? pth.lineTo(c.x, c.y) : pth.moveTo(c.x, c.y); }), pth.closePath(); });
+    yolKesh = { k: kalit, p: pth };
+  }
   const t = ts / 1000;
   qx.globalCompositeOperation = 'source-over';
   for (const p of parcha) {
@@ -241,9 +272,7 @@ function yogin(ts) {
     if (p.r > 2) { qx.fillStyle = 'rgba(200,235,255,.25)'; qx.beginPath(); qx.arc(p.x, p.y, p.r * 2.2, 0, 6.283); qx.fill(); }
   }
   // niqob: faqat prognoz rasmi bo'yalgan joylarda qoladi
-  const nw = map.latLngToContainerPoint(m.b.getNorthWest()), se = map.latLngToContainerPoint(m.b.getSouthEast());
-  qx.globalCompositeOperation = 'destination-in';
-  try { qx.drawImage(m.e, nw.x, nw.y, se.x - nw.x, se.y - nw.y); } catch {}
+  qx.globalCompositeOperation = 'destination-in'; qx.fillStyle = '#000'; qx.fill(yolKesh.p);
   qx.globalCompositeOperation = 'source-over';
 }
 requestAnimationFrame(yogin);
@@ -268,7 +297,8 @@ function legOl(nom, url, id) {
     legenda();
   }).catch(() => {});
 }
-legOl('qor', SVC.qor, 3); legOl('prog', SVC.prog, 1);
+legOl('qor', SVC.qor, 3);
+LEG.prog = '<div class="sw"><span><i style="background:#e8f6ff"></i>10–39%</span><span><i style="background:#a8d8ff"></i>40–69%</span><span><i style="background:#5cb0ff"></i>70%+</span></div>';
 function legenda() {
   let h = holat.t === 0 ? '<div class="t">Qor qalinligi, dyuym (NOHRSC)</div>' + (LEG.qor || '') : '<div class="t">4+ dyuym qor ehtimoli (WPC)</div>' + (LEG.prog || '<div class="sw"><span><i style="background:#9fd8ff"></i>past</span><span><i style="background:#3d8bff"></i>o\\'rta</span><span><i style="background:#8a2be2"></i>yuqori</span></div>');
   if (holat.ogoh) h += '<div class="t">Qishki ogohlantirishlar (NWS, jonli)</div><div class="sw">' + QISH.slice(0, 8).map((x) => '<span><i style="background:' + x[1] + '"></i>' + esc(x[2]) + '</span>').join('') + '</div>';
