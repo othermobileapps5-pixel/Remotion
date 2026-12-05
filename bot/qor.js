@@ -258,16 +258,20 @@ function yogin(ts) {
   const m = kadr[holat.t].el(); if (!m) return;
   const kalit = holat.t + ':' + map.getZoom() + ':' + map.getPixelOrigin().toString() + ':' + map.containerPointToLayerPoint([0, 0]).toString();
   if (!yolKesh || yolKesh.k !== kalit) {
-    const pth = new Path2D();
+    const pth = new Path2D(); let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
     m.gj.eachLayer((l) => { const ll = l.getLatLngs(); const rings = []; (function yig(a) { if (a.length && a[0].lat !== undefined) rings.push(a); else a.forEach(yig); })(ll);
-      for (const rg of rings) rg.forEach((q, i) => { const c = map.latLngToContainerPoint(q); i ? pth.lineTo(c.x, c.y) : pth.moveTo(c.x, c.y); }), pth.closePath(); });
-    yolKesh = { k: kalit, p: pth };
+      for (const rg of rings) rg.forEach((q, i) => { const c = map.latLngToContainerPoint(q); if (c.x < x1) x1 = c.x; if (c.x > x2) x2 = c.x; if (c.y < y1) y1 = c.y; if (c.y > y2) y2 = c.y; i ? pth.lineTo(c.x, c.y) : pth.moveTo(c.x, c.y); }), pth.closePath(); });
+    const sz = map.getSize(); x1 = Math.max(x1, -10); y1 = Math.max(y1, -10); x2 = Math.min(x2, sz.x + 10); y2 = Math.min(y2, sz.y + 10);
+    yolKesh = { k: kalit, p: pth, b: [x1, y1, x2, y2] };
+    // parchalar shu hudud to'rtburchagida — kichik hududda ham zich yog'adi
+    const n = x2 > x1 && y2 > y1 ? Math.max(40, Math.min(1100, Math.round((x2 - x1) * (y2 - y1) / 260))) : 0;
+    parcha = Array.from({ length: n }, () => { const r = Math.random(); return { x: x1 + Math.random() * (x2 - x1), y: y1 + Math.random() * (y2 - y1), r: 1.2 + r * 2.6, v: 0.7 + r * 1.8, f: Math.random() * 6.28, a: 0.55 + r * 0.45 }; });
   }
   const t = ts / 1000;
   qx.globalCompositeOperation = 'source-over';
   for (const p of parcha) {
     p.y += p.v; p.x += Math.sin(t * 0.9 + p.f) * 0.35 + 0.15;
-    if (p.y > s.y + 4) { p.y = -4; p.x = Math.random() * s.x; } if (p.x > s.x + 4) p.x = -4;
+    const B = yolKesh.b; if (p.y > B[3] + 4) { p.y = B[1] - 4; p.x = B[0] + Math.random() * (B[2] - B[0]); } if (p.x > B[2] + 4) p.x = B[0] - 4;
     if (p.r > 2.2) { qx.fillStyle = 'rgba(10,30,90,.35)'; qx.beginPath(); qx.arc(p.x + 0.6, p.y + 0.8, p.r * 1.25, 0, 6.283); qx.fill(); }
     qx.fillStyle = 'rgba(255,255,255,' + Math.min(1, p.a + 0.2) + ')'; qx.beginPath(); qx.arc(p.x, p.y, p.r, 0, 6.283); qx.fill();
   }
