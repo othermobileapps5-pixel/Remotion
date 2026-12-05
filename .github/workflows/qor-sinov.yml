@@ -12,7 +12,7 @@ jobs:
           const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
           p.on('console', m => console.log('console:', m.text())); p.on('requestfailed', r => console.log('FAIL', r.url().slice(0,120), r.failure()?.errorText));
           await p.goto('https://faro-kanal-bot.othermobileapps5.workers.dev/qor', { waitUntil: 'networkidle', timeout: 60000 });
-          const t0=Date.now(); await p.waitForFunction(()=>document.getElementById('yuk')?.hidden===true,null,{timeout:60000}).catch(()=>{}); console.log('console: yuklandi', Date.now()-t0, 'ms'); await p.waitForTimeout(1500); await p.screenshot({ path: 'q1.png' }); await p.click('.kun[data-t="1"]'); await p.waitForTimeout(7000); await p.screenshot({ path: 'q3.png' }); await p.click('.kun[data-t="0"]');
+          const t0=Date.now(); await p.waitForFunction(()=>document.getElementById('yuk')?.hidden===true,null,{timeout:60000}).catch(()=>{}); console.log('console: yuklandi', Date.now()-t0, 'ms'); await p.waitForTimeout(1500); await p.screenshot({ path: 'q1.png' }); await p.click('.kun[data-t="2"]'); await p.waitForTimeout(7000); await p.screenshot({ path: 'q3.png' }); await p.click('.kun[data-t="0"]');
           await p.click('#b-yol'); await p.waitForTimeout(25000); await p.screenshot({ path: 'q2.png' }); await p.evaluate(()=>document.querySelector('#yrl button')?.click()); await p.waitForTimeout(6000); await p.screenshot({ path: 'q4.png' }); 
           await b.close();
           J
