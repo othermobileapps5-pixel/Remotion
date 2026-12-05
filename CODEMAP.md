@@ -15,7 +15,7 @@
 | `.claude/skills/yt-script` | 4 | 130 |
 | `.claude/skills/yt-viral` | 3 | 75 |
 | `blender` | 3 | 637 |
-| `bot` | 6 | 1427 |
+| `bot` | 6 | 1462 |
 | `cloudflare/remotion-runner/src` | 1 | 101 |
 | `scripts` | 33 | 3701 |
 | `src` | 6 | 292 |
@@ -83,7 +83,7 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 - `universal.py` (74) — Universal Blender generator — parametrlar GitHub Actions inputlaridan keladi. Bir marta yoziladi; keyingi videolar uchun yangi .py fayl kera… · pose
 
 ### bot/
-- `qor.js` (366) — ❄️ AQSh qor xaritasi — bot serverida (GET /qor). Ma'lumot: NOAA ArcGIS `export` rasmlari (CORS shart emas). - Hozir: qor qalinligi — NOHRSC … · QOR_HTML
+- `qor.js` (401) — ❄️ AQSh qor xaritasi — bot serverida (GET /qor). Ma'lumot: NOAA ArcGIS `export` rasmlari (CORS shart emas). - Hozir: qor qalinligi — NOHRSC … · QOR_HTML
 - `worker.js` (1058) · default
 - `yollar.js` (3) — AQSh interstate yo'llari (Natural Earth 10m, public domain) — scripts/yollar.py bilan yasalgan · YOLLAR
 
