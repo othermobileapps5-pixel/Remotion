@@ -40,6 +40,13 @@ main{padding:12px 12px calc(96px + env(safe-area-inset-bottom));display:flex;fle
 .chart svg{width:100%;height:130px;display:block}
 .foot{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}
 .why{color:var(--mute);font-size:12.5px;margin-top:8px}
+.tik{margin-top:12px;display:flex;align-items:center;gap:12px;background:linear-gradient(0deg,rgba(63,191,79,.14),rgba(63,191,79,.14)),#15171b;border:1.5px solid var(--g);border-radius:14px;padding:10px 12px}
+.tik.warn{border-color:var(--o);background:rgba(242,154,56,.12)}
+.tik .tl{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--g)}
+.tik.warn .tl{color:var(--o)}
+.tik .tv{font-size:28px;font-weight:800;line-height:1.1;white-space:nowrap}
+.tik .tq{color:var(--mute);font-size:13px}
+.tik .tr{margin-left:auto;text-align:right;font-size:13px;font-weight:700;line-height:1.5;white-space:nowrap}
 .stake{margin-top:10px;background:rgba(63,191,79,.1);border:1px solid rgba(63,191,79,.35);border-radius:12px;padding:9px 11px;font-size:13.5px}
 .stake.warn{background:rgba(242,154,56,.1);border-color:rgba(242,154,56,.4)}
 .conf{height:5px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}.conf b{display:block;height:100%;background:var(--g)}
@@ -62,7 +69,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
 <body>
 <header>
   <div class="top"><div class="logo" aria-hidden="true">T</div><h1>Tomy signallari</h1><button class="bal" id="balBtn" aria-label="Balans va xavf">$1,000 · 1%</button></div>
-  <div class="sub"><span><b id="title">Aksiyalar</b> · eng potensial foydalisi birinchi</span><span><span id="vaqt"></span> <button class="refresh" id="yangila">Yangilash</button></span></div>
+  <div class="sub"><span><b id="title">Aksiyalar</b> · <span id="jami">20</span> ta tekshirildi · faqat aniq yurishlilari</span><span><span id="vaqt"></span> <button class="refresh" id="yangila">Yangilash</button></span></div>
 </header>
 <main id="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
 <nav role="tablist">
@@ -127,12 +134,12 @@ function opsionKarta(x) {
   return '<article class="c"><div class="h"><div class="ic" style="background:#9b6cf2;color:#fff" aria-hidden="true">' +
     '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2"><path d="M3 4v16h18"/><path d="M6 15l4-5 3 3 6-7"/></svg></div>' +
     '<div class="t">' + esc(x.nom) + ' <small style="color:#9b6cf2">· ' + esc(x.s) + '</small></div><span class="pill" style="border-color:' + yon[1] + ';color:' + yon[1] + '">' + yon[0] + '</span></div>' +
+    (son ? '<div class="tik"><div><div class="tl">TIKISH</div><div class="tv">' + pul(son * x.debet) + '</div><div class="tq">' + son + ' kontrakt</div></div><div class="tr"><span class="g">+' + pul(son * Math.max(0, x.maqsadda)) + '</span><br><span class="r">−' + pul(son * x.debet) + '</span></div></div>'
+      : '<div class="tik warn"><div><div class="tl">TIKISH</div><div class="tv">' + pul(x.debet) + '</div><div class="tq">1 kontrakt — xavf limitingizdan (' + pul(lim) + ') yuqori</div></div></div>') +
     '<div class="chart">' + grafik(x.grafik, x.px, x.be) + '<div><div class="lbl g">Max foyda</div><div class="big g">' + (x.maxFoyda == null ? 'Cheksiz' : pul(x.maxFoyda)) + '</div>' +
     '<div class="lbl r" style="margin-top:8px">Max zarar</div><div class="big r">' + pul(x.debet) + '</div></div></div>' +
     '<div class="foot"><div><div class="m">Strategiya</div><b>' + esc(x.oyoq) + '</b></div><div><div class="m">Muddat</div><b>' + esc(x.muddat.sana) + ' (' + x.muddat.kun + ' kun)</b></div>' +
     '<div><div class="m">Zararsizlik</div><b>' + esc(be) + '</b></div><div><div class="m">Foyda ehtimoli</div><b>~' + Math.round(x.pop * 100) + '% (model)</b></div></div>' +
-    '<div class="stake' + (son ? '' : ' warn') + '">' + (son ? 'Tikish: <b>' + son + ' kontrakt</b> = ' + pul(son * x.debet) + ' · kutilgan harakatda ' + (x.maqsadda >= 0 ? '+' : '') + pul(son * x.maqsadda) + ' · max zarar −' + pul(son * x.debet)
-      : '1 kontrakt (' + pul(x.debet) + ') xavf limitingizdan (' + pul(lim) + ') qimmat — o\\'tkazib yuboring yoki xavfni oshiring') + '</div>' +
     '<div class="why">' + esc(x.sabab.join(', ')) + '; volatillik ' + Math.round(x.hv * 100) + '% (daraja ' + x.rank + '/100)' + esc(yanMatn(x.yan)) + '</div>' +
     '<div class="conf" title="Ishonch"><b style="width:' + x.ishonch + '%"></b></div></article>';
 }
@@ -140,14 +147,14 @@ function opsionKarta(x) {
 function oddiyKarta(x, kripto) {
   const buy = x.tomon === 'BUY', q = miqdor(x.px, x.stop, x.maq, kripto);
   const rang = kripto ? (RANG[x.s] || '#f29a38') : (buy ? '#3fbf4f' : '#e5534b');
-  return '<article class="c"><div class="h"><div class="ic" style="background:' + rang + ';color:#0b0c0f">' + esc(x.s.slice(0, 4)) + '</div>' +
+  return '<article class="c"><div class="h"><div class="ic" style="background:' + rang + ';color:#0b0c0f;font-size:' + (x.s.length > 3 ? 10 : 13) + 'px">' + esc(x.s.slice(0, 5)) + '</div>' +
     '<div class="t">' + esc(x.s) + ' <small>' + (buy ? (kripto ? 'Long' : 'Yuqoriga') : (kripto ? 'Short' : 'Pastga')) + '</small></div>' +
     '<span style="font-size:24px" class="' + (buy ? 'g' : 'r') + '" aria-label="' + (buy ? 'yuqoriga' : 'pastga') + '">' + (buy ? '↑' : '↓') + '</span></div>' +
+    '<div class="tik"><div><div class="tl">TIKISH</div><div class="tv">' + pul(q.narx) + '</div><div class="tq">' + q.q + ' ' + (kripto ? esc(x.s) : 'dona') + (buy ? '' : ' · short') + '</div></div><div class="tr"><span class="g">+' + pul(q.foyda) + '</span><br><span class="r">−' + pul(q.zarar) + '</span></div></div>' +
     '<div class="row"><div><div class="lbl g">Potensial foyda</div><div class="big g">' + foiz(x.px, x.maq).replace('-', '+') + ' (' + pul(q.foyda) + ')</div>' +
     '<div class="lbl r" style="margin-top:8px">Max zarar</div><div class="big r">−' + Math.abs((x.stop / x.px - 1) * 100).toFixed(1) + '% (' + pul(q.zarar) + ')</div></div>' +
     '<div class="sep"><div class="kv"><span class="m">Kirish</span><b>$' + narx(x.px) + '</b></div><div class="kv"><span class="m">Maqsad</span><b>$' + narx(x.maq) + '</b></div>' +
     '<div class="kv"><span class="m">Stop</span><b>$' + narx(x.stop) + '</b></div><div class="kv"><span class="m">Xavf:foyda</span><b>1:2</b></div></div></div>' +
-    '<div class="stake">Tikish: <b>' + q.q + ' ' + (kripto ? esc(x.s) : 'dona') + '</b> ≈ ' + pul(q.narx) + (buy ? '' : ' (short)') + '</div>' +
     '<div class="why">' + esc(x.sabab.join(', ')) + esc(yanMatn(x.yan)) + '</div>' +
     '<div class="conf" title="Ishonch ' + x.ishonch + '/100"><b style="width:' + x.ishonch + '%"></b></div></article>';
 }
@@ -156,11 +163,12 @@ let oxirgi = null;
 function chiz() {
   const d = oxirgi; if (!d || d.kind !== kind) return;
   const L = $('list');
-  if (!d.items.length) { L.innerHTML = '<div class="c" style="text-align:center"><b>Hozir aniq signal yo\\'q</b><div class="m" style="margin-top:6px">Bozor noaniq — keyinroq yangilang.</div></div>'; }
+  if (!d.items.length) { L.innerHTML = '<div class="c" style="text-align:center"><b>Hozir aniq signal yo\\'q</b><div class="m" style="margin-top:6px">Tekshirilgan aktivlarning birortasida aniq, foydali yurish yo\\'q. Keyinroq yangilang.</div></div>'; }
   else L.innerHTML = d.items.map((x) => kind === 'opsion' ? opsionKarta(x) : oddiyKarta(x, kind === 'kripto')).join('');
   if (d.xato && d.xato.length) L.insertAdjacentHTML('beforeend', '<p class="note">Ma\\'lumot olinmadi: ' + esc(d.xato.join(', ')) + '</p>');
   if (kind === 'opsion') L.insertAdjacentHTML('beforeend', '<p class="note">Premiumlar taxminiy (Black-Scholes) — brokerdagi narx farq qiladi.</p>');
   L.insertAdjacentHTML('beforeend', '<p class="note">⚠️ Moliyaviy maslahat emas: indikator va yangiliklar bo\\'yicha taxminiy hisob. Savdo qilinmaydi — faqat signal. Qaror va xavf o\\'zingizda.</p>');
+  $('jami').textContent = d.jami || 20;
   $('vaqt').textContent = new Date(d.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 async function yukla(yangi) {
