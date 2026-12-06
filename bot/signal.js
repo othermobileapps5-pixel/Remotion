@@ -178,22 +178,38 @@ export function opsionTanla(px, tomon, ball, hv, rank, m) {
   let s;
   if (tomon === 'BUY' && rank < 50) {
     const p = bs('C', px, atm, t, v);
-    s = { nom: 'Long Call', oyoq: `BUY ${atm} Call`, debet: p, maxFoyda: null, be: atm + p, pop: ustida(px, atm + p, t, v), maqsadda: Math.max(0, px + harakat - atm) - p };
+    s = { nom: 'Long Call', oyoqlar: [['C', atm, 1]], oyoq: `BUY ${atm} Call`, debet: p, maxFoyda: null, be: atm + p, pop: ustida(px, atm + p, t, v), maqsadda: Math.max(0, px + harakat - atm) - p };
   } else if (tomon === 'BUY') {
     const d = bs('C', px, atm, t, v) - bs('C', px, yuqori, t, v);
-    s = { nom: 'Bull Call Spread', oyoq: `BUY ${atm} Call / SELL ${yuqori} Call`, debet: d, maxFoyda: yuqori - atm - d, be: atm + d, pop: ustida(px, atm + d, t, v), maqsadda: Math.min(yuqori - atm, Math.max(0, px + harakat - atm)) - d };
+    s = { nom: 'Bull Call Spread', oyoqlar: [['C', atm, 1], ['C', yuqori, -1]], oyoq: `BUY ${atm} Call / SELL ${yuqori} Call`, debet: d, maxFoyda: yuqori - atm - d, be: atm + d, pop: ustida(px, atm + d, t, v), maqsadda: Math.min(yuqori - atm, Math.max(0, px + harakat - atm)) - d };
   } else if (tomon === 'SELL' && rank < 50) {
     const p = bs('P', px, atm, t, v);
-    s = { nom: 'Long Put', oyoq: `BUY ${atm} Put`, debet: p, maxFoyda: atm - p, be: atm - p, pop: 1 - ustida(px, atm - p, t, v), maqsadda: Math.max(0, atm - (px - harakat)) - p };
+    s = { nom: 'Long Put', oyoqlar: [['P', atm, 1]], oyoq: `BUY ${atm} Put`, debet: p, maxFoyda: atm - p, be: atm - p, pop: 1 - ustida(px, atm - p, t, v), maqsadda: Math.max(0, atm - (px - harakat)) - p };
   } else if (tomon === 'SELL') {
     const d = bs('P', px, atm, t, v) - bs('P', px, past, t, v);
-    s = { nom: 'Bear Put Spread', oyoq: `BUY ${atm} Put / SELL ${past} Put`, debet: d, maxFoyda: atm - past - d, be: atm - d, pop: 1 - ustida(px, atm - d, t, v), maqsadda: Math.min(atm - past, Math.max(0, atm - (px - harakat))) - d };
+    s = { nom: 'Bear Put Spread', oyoqlar: [['P', atm, 1], ['P', past, -1]], oyoq: `BUY ${atm} Put / SELL ${past} Put`, debet: d, maxFoyda: atm - past - d, be: atm - d, pop: 1 - ustida(px, atm - d, t, v), maqsadda: Math.min(atm - past, Math.max(0, atm - (px - harakat))) - d };
   } else if (Math.abs(ball) < 25 && rank < 30) {
     const d = bs('C', px, atm, t, v) + bs('P', px, atm, t, v);
-    s = { nom: 'Long Straddle', oyoq: `BUY ${atm} Call + BUY ${atm} Put`, debet: d, maxFoyda: null, be: `${(atm - d).toFixed(2)} / ${(atm + d).toFixed(2)}`,
+    s = { nom: 'Long Straddle', oyoqlar: [['C', atm, 1], ['P', atm, 1]], oyoq: `BUY ${atm} Call + BUY ${atm} Put`, debet: d, maxFoyda: null, be: `${(atm - d).toFixed(2)} / ${(atm + d).toFixed(2)}`,
       pop: 1 - ustida(px, atm - d, t, v) + ustida(px, atm + d, t, v), maqsadda: harakat - d };
   } else return null;
-  return { ...s, v, harakat };
+  // Muddat oxiridagi foyda/zarar grafigi (1 kontrakt, $): [narx, natija]
+  const lo = px - 2.5 * harakat, hi = px + 2.5 * harakat;
+  const grafik = Array.from({ length: 41 }, (_, i) => {
+    const S = lo + (hi - lo) * i / 40;
+    const q = s.oyoqlar.reduce((sum, [tur, k, n]) => sum + n * Math.max(0, tur === 'C' ? S - k : k - S), 0);
+    return [+S.toFixed(2), Math.round((q - s.debet) * 100)];
+  });
+  return { ...s, v, harakat, grafik };
+}
+
+// ---------- Tartib: eng yuqori potensial foyda birinchi ----------
+// Aksiya/kripto: maqsadgacha foiz (3 ATR) × ishonch. Opsion: kutilgan harakatdagi foyda / tikilgan pul × ishonch.
+const potAksiya = (x) => (3 * x.atr / x.px) * x.ishonch;
+function opsionlar(ok, m) {
+  return ok.map((x) => ({ x, o: opsionTanla(x.px, x.tomon, x.ball, x.hv, x.rank, m) }))
+    .filter(({ o }) => o && o.debet > 0 && o.maqsadda > 0)
+    .sort((a, b) => (b.o.maqsadda / b.o.debet) * b.x.ishonch - (a.o.maqsadda / a.o.debet) * a.x.ishonch);
 }
 
 // ---------- Sahifalar ----------
@@ -218,16 +234,14 @@ async function hisobla(kind) {
 }
 
 function sahifaMatn(kind, data, soz) {
-  const sar = { opsion: '📊 <b>Optionlar</b> — ~1 oylik, xavfi cheklangan strategiyalar', aksiya: '📈 <b>Aksiyalar</b> — kunlik grafik', kripto: '🪙 <b>Kripto</b> — kunlik grafik' }[kind];
+  const sar = { opsion: '📊 <b>Optionlar</b> — ~1 oylik, xavfi cheklangan', aksiya: '📈 <b>Aksiyalar</b> — kunlik grafik', kripto: '🪙 <b>Kripto</b> — kunlik grafik' }[kind] + '\n<i>Tartib: eng yuqori potensial foyda birinchi</i>';
   const qator = [`${sar}\n💰 Balans ${pul(soz.bal)} · har savdoga xavf ${soz.xavf}% (${pul(soz.bal * soz.xavf / 100)})${soz.ozi ? '' : ' — <i>namuna, o\'zingiznikini kiriting</i>'}`];
   const ok = data.filter((x) => !x.xato);
   const xatolar = data.filter((x) => x.xato).map((x) => x.s);
   let sig = 0;
   if (kind === 'opsion') {
     const m = muddat();
-    for (const x of ok.sort((a, b) => Math.abs(b.ball) - Math.abs(a.ball))) {
-      const o = opsionTanla(x.px, x.tomon, x.ball, x.hv, x.rank, m);
-      if (!o || o.debet <= 0) continue;
+    for (const { x, o } of opsionlar(ok, m)) {
       const kontrakt = o.debet * 100, son = Math.floor(soz.bal * soz.xavf / 100 / kontrakt);
       const ikon = x.tomon === 'BUY' ? '🟢' : x.tomon === 'SELL' ? '🔴' : '🟣';
       qator.push(`\n${ikon} <b>${o.nom} · ${x.s}</b> ($${narx(x.px)}) — ishonch ${x.ishonch}/100
@@ -240,7 +254,7 @@ Tikish: ${son ? `<b>${son} kontrakt</b> = ${pul(son * kontrakt)} → kutilgan ha
     }
     qator.push('\n<i>Premiumlar taxminiy (Black-Scholes); brokerdagi haqiqiy narx farq qiladi — buyurtmadan oldin solishtiring.</i>');
   } else {
-    for (const x of ok.filter((x) => x.tomon).sort((a, b) => Math.abs(b.ball) - Math.abs(a.ball)).slice(0, 6)) {
+    for (const x of ok.filter((x) => x.tomon).sort((a, b) => potAksiya(b) - potAksiya(a)).slice(0, 6)) {
       const buy = x.tomon === 'BUY';
       const stop = buy ? x.px - 1.5 * x.atr : x.px + 1.5 * x.atr, maq = buy ? x.px + 3 * x.atr : x.px - 3 * x.atr;
       const mq = miqdor(soz, x.px, stop, maq, kind === 'kripto' ? 6 : 3);
@@ -258,7 +272,9 @@ Tikish: <b>${mq.q} ${birlik}</b> ≈ ${pul(mq.narx)} → foyda +${pul(mq.foyda)}
   return qator.join('\n');
 }
 
+export const SIGNAL_URL = 'https://faro-kanal-bot.othermobileapps5.workers.dev/signal';
 export const signalTugma = (joriy) => ({ inline_keyboard: [
+  [{ text: '📱 Kartalar ko\'rinishida ochish', web_app: { url: SIGNAL_URL } }],
   [['opsion', '📊 Optionlar'], ['aksiya', '📈 Aksiyalar'], ['kripto', '🪙 Kripto']].map(([k, t]) => ({ text: (k === joriy ? '● ' : '') + t, callback_data: `sg:${k}` })),
   [{ text: '🔄 Yangilash', callback_data: `sg:${joriy || 'aksiya'}:yangi` }, { text: '💰 Balans', callback_data: 'sg:balans' }],
 ] });
@@ -305,4 +321,31 @@ export async function sahifa(kv, chat, kind, yangi = false) {
   }
   const vaqt = new Date(k.at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
   return sahifaMatn(kind, k.data, soz) + `\n<i>Yangilangan: ${vaqt} (NY)</i>`;
+}
+
+// ---------- Mini-ilova (GET /signal, /signal/data) ----------
+export async function ilovaData(kv, kind, yangi = false) {
+  const key = `signal/sahifa/${kind}`;
+  let k = await kv.ol(key);
+  const eski = !k || Date.now() - k.at > KESH_MIN * 60e3 || (yangi && Date.now() - k.at > 5 * 60e3);
+  if (eski) { k = { at: Date.now(), data: await hisobla(kind) }; await kv.yoz(key, k, 3600); }
+  const ok = k.data.filter((x) => !x.xato);
+  const yan = (x) => ({ ball: +x.yan.ball.toFixed(2), soni: x.yan.soni, misol: x.yan.misol });
+  let items = [];
+  if (kind === 'opsion') {
+    const m = muddat(new Date(k.at));
+    for (const { x, o } of opsionlar(ok, m)) {
+      items.push({ s: x.s, px: x.px, tomon: x.tomon, ishonch: x.ishonch, nom: o.nom, oyoq: o.oyoq, debet: o.debet * 100,
+        maxFoyda: o.maxFoyda == null ? null : o.maxFoyda * 100, be: o.be, pop: o.pop, maqsadda: o.maqsadda * 100,
+        pot: o.maqsadda / o.debet, muddat: m, hv: x.hv, rank: x.rank, sabab: x.tex.sabab, yan: yan(x), grafik: o.grafik });
+      if (items.length >= 6) break;
+    }
+  } else {
+    items = ok.filter((x) => x.tomon).sort((a, b) => potAksiya(b) - potAksiya(a)).slice(0, 8).map((x) => {
+      const buy = x.tomon === 'BUY';
+      return { s: x.s, px: x.px, tomon: x.tomon, ishonch: x.ishonch, stop: buy ? x.px - 1.5 * x.atr : x.px + 1.5 * x.atr,
+        maq: buy ? x.px + 3 * x.atr : x.px - 3 * x.atr, sabab: x.tex.sabab, yan: yan(x) };
+    });
+  }
+  return { kind, at: k.at, items, xato: k.data.filter((x) => x.xato).map((x) => x.s) };
 }
