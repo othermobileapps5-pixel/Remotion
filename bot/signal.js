@@ -1,0 +1,308 @@
+// 📈 Signallar (Tomy) — Optionlar, Aksiyalar, Kripto. Tekin, kalitsiz manbalar:
+//   aksiya shamlari — Yahoo chart (zaxira: Stooq CSV), kripto — Coinbase Exchange, yangiliklar — Yahoo Finance RSS.
+// Har aktiv: indikatorlar (EMA 20/50/200, MACD, RSI, momentum) + so'nggi sarlavhalar kayfiyati → yo'nalish va ishonch.
+// Kirish/stop/maqsad ATR bo'yicha (1.5 / 3 ATR, xavf:foyda 1:2). Miqdor: balans × xavf % (/signal → 💰 Balans).
+// Opsion premiumlari taxminiy (Black-Scholes, volatillik tarixiy ma'lumotdan). Bu moliyaviy maslahat emas.
+
+export const AKSIYALAR = ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META', 'TSLA', 'AMD', 'NFLX', 'JPM'];
+export const KRIPTO = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'ADA', 'AVAX', 'LINK'];
+export const OPSION = ['SPY', 'QQQ', 'AAPL', 'NVDA', 'TSLA', 'AMZN'];
+const KESH_MIN = 20; // sahifa ma'lumoti shu daqiqa saqlanadi (manbalarga ortiqcha so'rov ketmasin)
+const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; TomyBot/1.0)' };
+const OGOH = "⚠️ <i>Moliyaviy maslahat emas: indikator va yangiliklar bo'yicha taxminiy hisob. Qaror va xavf — o'zingizda.</i>";
+
+// ---------- Ma'lumot ----------
+async function olish(url, turi = 'json', ms = 8000) {
+  const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error(`${r.status} ${url.split('?')[0]}`);
+  return turi === 'json' ? r.json() : r.text();
+}
+
+export function yahooParse(j) {
+  const res = j?.chart?.result?.[0];
+  const q = res?.indicators?.quote?.[0];
+  if (!res || !q) return [];
+  return res.timestamp.map((t, i) => ({ time: t, open: q.open[i], high: q.high[i], low: q.low[i], close: q.close[i], volume: q.volume[i] }))
+    .filter((b) => [b.open, b.high, b.low, b.close].every((x) => typeof x === 'number'));
+}
+
+export function stooqParse(csv) {
+  return csv.trim().split('\n').slice(1).map((l) => l.split(','))
+    .map(([d, o, h, lo, c, v]) => ({ time: Date.parse(d) / 1000, open: +o, high: +h, low: +lo, close: +c, volume: +v || 0 }))
+    .filter((b) => b.close > 0).slice(-300);
+}
+
+export function coinbaseParse(rows) {
+  // [[time, low, high, open, close, volume], ...] — yangidan eskiga
+  return (rows || []).map(([t, lo, h, o, c, v]) => ({ time: t, open: o, high: h, low: lo, close: c, volume: v })).reverse();
+}
+
+async function aksiyaShamlari(s) {
+  try {
+    const b = yahooParse(await olish(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=1y&interval=1d`));
+    if (b.length > 60) return b;
+  } catch {}
+  return stooqParse(await olish(`https://stooq.com/q/d/l/?s=${s.toLowerCase()}.us&i=d`, 'text'));
+}
+const kriptoShamlari = async (c) => coinbaseParse(await olish(`https://api.exchange.coinbase.com/products/${c}-USD/candles?granularity=86400`));
+
+// ---------- Yangiliklar kayfiyati ----------
+const IJOBIY = ['beat', 'beats', 'surge', 'surges', 'soar', 'soars', 'jump', 'jumps', 'rally', 'rallies', 'gain', 'gains', 'record', 'upgrade', 'upgraded',
+  'buy', 'bullish', 'strong', 'growth', 'profit', 'rise', 'rises', 'higher', 'outperform', 'approval', 'approved', 'partnership', 'raises', 'boost', 'tops', 'wins', 'breakout', 'inflows'];
+const SALBIY = ['miss', 'misses', 'plunge', 'plunges', 'drop', 'drops', 'fall', 'falls', 'slump', 'crash', 'downgrade', 'downgraded', 'sell', 'bearish', 'weak',
+  'loss', 'losses', 'lawsuit', 'probe', 'investigation', 'recall', 'cut', 'cuts', 'lower', 'underperform', 'ban', 'fraud', 'hack', 'warning', 'outflows', 'layoffs', 'tumble', 'sinks'];
+
+export function rssSarlavhalar(xml, kun = 4, hozir = Date.now()) {
+  const out = [];
+  for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const t = (m[1].match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/) || [])[1];
+    const d = Date.parse((m[1].match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1] || '');
+    if (t && (!d || hozir - d < kun * 86400e3)) out.push(t.replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').trim());
+  }
+  return out.slice(0, 12);
+}
+
+export function kayfiyat(sarlavhalar) {
+  let jami = 0, n = 0, eng = null, engBall = 0;
+  for (const s of sarlavhalar) {
+    const soz = s.toLowerCase().match(/[a-z]+/g) || [];
+    const p = soz.filter((w) => IJOBIY.includes(w)).length;
+    const q = soz.filter((w) => SALBIY.includes(w)).length;
+    if (!p && !q) continue;
+    const b = (p - q) / (p + q);
+    jami += b; n++;
+    if (Math.abs(b) > Math.abs(engBall)) { engBall = b; eng = s; }
+  }
+  return { ball: n ? jami / n : 0, soni: n, jami: sarlavhalar.length, misol: eng };
+}
+
+async function yangiliklar(sym) {
+  try {
+    return kayfiyat(rssSarlavhalar(await olish(`https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(sym)}&region=US&lang=en-US`, 'text', 6000)));
+  } catch { return { ball: 0, soni: 0, jami: 0, misol: null }; }
+}
+
+// ---------- Indikatorlar ----------
+export function ema(a, n) { const k = 2 / (n + 1); const o = [a[0]]; for (let i = 1; i < a.length; i++) o.push(a[i] * k + o[i - 1] * (1 - k)); return o; }
+export function rsi(a, n = 14) {
+  let g = 0, l = 0;
+  for (let i = 1; i < a.length; i++) {
+    const d = a[i] - a[i - 1];
+    g = (g * (n - 1) + Math.max(d, 0)) / n;
+    l = (l * (n - 1) + Math.max(-d, 0)) / n;
+  }
+  return l === 0 ? 100 : 100 - 100 / (1 + g / l);
+}
+export function atr(b, n = 14) {
+  let v = b[0].high - b[0].low;
+  for (let i = 1; i < b.length; i++) {
+    const tr = Math.max(b[i].high - b[i].low, Math.abs(b[i].high - b[i - 1].close), Math.abs(b[i].low - b[i - 1].close));
+    v = (v * (n - 1) + tr) / n;
+  }
+  return v;
+}
+export function volatillik(c, kunlar = 252, oyna = 20) {
+  const r = []; for (let i = Math.max(1, c.length - oyna); i < c.length; i++) r.push(Math.log(c[i] / c[i - 1]));
+  const m = r.reduce((s, x) => s + x, 0) / r.length;
+  return Math.sqrt(r.reduce((s, x) => s + (x - m) ** 2, 0) / Math.max(1, r.length - 1) * kunlar);
+}
+export function volRank(c, kunlar) {
+  const v = []; for (let e = 40; e <= c.length; e += 5) v.push(volatillik(c.slice(0, e), kunlar));
+  const hoz = v[v.length - 1], lo = Math.min(...v), hi = Math.max(...v);
+  return hi > lo ? Math.round((hoz - lo) / (hi - lo) * 100) : 50;
+}
+
+// Texnik ball -100..+100 va sabablar
+export function texnik(b) {
+  const c = b.map((x) => x.close);
+  const px = c[c.length - 1];
+  const e20 = ema(c, 20).at(-1), e50 = ema(c, 50).at(-1), e200 = c.length >= 200 ? ema(c, 200).at(-1) : null;
+  const e26 = ema(c, 26);
+  const mL = ema(c, 12).map((x, i) => x - e26[i]);
+  const mS = ema(mL, 9);
+  const hist = mL.map((x, i) => x - mS[i]);
+  const r = rsi(c);
+  const mom = px / c[c.length - 21] - 1;
+  const ovoz = [
+    px > e50 ? 1 : -1,
+    e20 > e50 ? 1 : -1,
+    e200 == null ? 0 : e50 > e200 ? 1 : -1,
+    mL.at(-1) > mS.at(-1) ? 1 : -1,
+    hist.at(-1) > hist.at(-2) ? 1 : -1,
+    r >= 52 && r <= 70 ? 1 : r <= 48 && r >= 30 ? -1 : 0,
+    mom > 0.01 ? 1 : mom < -0.01 ? -1 : 0,
+  ];
+  const ball = Math.round(ovoz.reduce((s, x) => s + x, 0) / ovoz.length * 100);
+  const sabab = [
+    e200 == null ? (e20 > e50 ? 'trend yuqoriga' : 'trend pastga') : e50 > e200 ? 'uzoq trend yuqoriga' : 'uzoq trend pastga',
+    `RSI ${r.toFixed(0)}${r > 70 ? ' (qizigan)' : r < 30 ? ' (ortiqcha sotilgan)' : ''}`,
+    `20 kunda ${mom >= 0 ? '+' : ''}${(mom * 100).toFixed(1)}%`,
+  ];
+  return { ball, rsi: r, mom, sabab, px };
+}
+
+export function birlashtir(tex, yan) {
+  const ball = Math.max(-100, Math.min(100, Math.round(tex.ball * 0.8 + yan.ball * 20 * Math.min(1, yan.soni / 3))));
+  const tomon = ball >= 25 ? 'BUY' : ball <= -25 ? 'SELL' : null;
+  return { ball, tomon, ishonch: Math.min(90, 50 + Math.round(Math.abs(ball) / 2)) };
+}
+
+// ---------- Miqdor: balans × xavf % ----------
+export function miqdor({ bal, xavf }, kirish, stop, maqsad, kasr = 3) {
+  const birlik = Math.abs(kirish - stop);
+  let q = Math.min((bal * xavf / 100) / birlik, bal / kirish); // kaldirmasiz: pozitsiya balansdan oshmaydi
+  q = q >= 1 && kasr <= 3 ? Math.floor(q) : +q.toPrecision(3);
+  return { q, narx: q * kirish, foyda: q * Math.abs(maqsad - kirish), zarar: q * birlik };
+}
+
+// ---------- Opsionlar (Black-Scholes, taxminiy) ----------
+const R = 0.04;
+const ncdf = (x) => { const t = 1 / (1 + 0.2316419 * Math.abs(x)); const d = 0.3989423 * Math.exp(-x * x / 2); const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
+export function bs(tur, s, k, t, v) {
+  const d1 = (Math.log(s / k) + (R + v * v / 2) * t) / (v * Math.sqrt(t)), d2 = d1 - v * Math.sqrt(t);
+  return tur === 'C' ? s * ncdf(d1) - k * Math.exp(-R * t) * ncdf(d2) : k * Math.exp(-R * t) * ncdf(-d2) - s * ncdf(-d1);
+}
+// S_T > x ehtimoli (lognormal, model bo'yicha)
+const ustida = (s, x, t, v) => ncdf((Math.log(s / x) + (R - v * v / 2) * t) / (v * Math.sqrt(t)));
+const qadam = (p) => (p < 25 ? 0.5 : p < 100 ? 1 : p < 250 ? 2.5 : p < 600 ? 5 : 10);
+export function muddat(bugun = new Date()) {
+  const d = new Date(Date.UTC(bugun.getUTCFullYear(), bugun.getUTCMonth(), bugun.getUTCDate() + 28));
+  while (d.getUTCDay() !== 5) d.setUTCDate(d.getUTCDate() + 1);
+  return { sana: d.toISOString().slice(0, 10), kun: Math.round((d - bugun) / 86400e3) };
+}
+
+export function opsionTanla(px, tomon, ball, hv, rank, m) {
+  const t = m.kun / 365, v = Math.max(0.15, hv * 1.1), st = qadam(px), atm = Math.round(px / st) * st;
+  const harakat = px * v * Math.sqrt(t); // kutilgan harakat (1σ)
+  const yuqori = Math.round((atm + harakat) / st) * st, past = Math.round((atm - harakat) / st) * st;
+  let s;
+  if (tomon === 'BUY' && rank < 50) {
+    const p = bs('C', px, atm, t, v);
+    s = { nom: 'Long Call', oyoq: `BUY ${atm} Call`, debet: p, maxFoyda: null, be: atm + p, pop: ustida(px, atm + p, t, v), maqsadda: Math.max(0, px + harakat - atm) - p };
+  } else if (tomon === 'BUY') {
+    const d = bs('C', px, atm, t, v) - bs('C', px, yuqori, t, v);
+    s = { nom: 'Bull Call Spread', oyoq: `BUY ${atm} Call / SELL ${yuqori} Call`, debet: d, maxFoyda: yuqori - atm - d, be: atm + d, pop: ustida(px, atm + d, t, v), maqsadda: Math.min(yuqori - atm, Math.max(0, px + harakat - atm)) - d };
+  } else if (tomon === 'SELL' && rank < 50) {
+    const p = bs('P', px, atm, t, v);
+    s = { nom: 'Long Put', oyoq: `BUY ${atm} Put`, debet: p, maxFoyda: atm - p, be: atm - p, pop: 1 - ustida(px, atm - p, t, v), maqsadda: Math.max(0, atm - (px - harakat)) - p };
+  } else if (tomon === 'SELL') {
+    const d = bs('P', px, atm, t, v) - bs('P', px, past, t, v);
+    s = { nom: 'Bear Put Spread', oyoq: `BUY ${atm} Put / SELL ${past} Put`, debet: d, maxFoyda: atm - past - d, be: atm - d, pop: 1 - ustida(px, atm - d, t, v), maqsadda: Math.min(atm - past, Math.max(0, atm - (px - harakat))) - d };
+  } else if (Math.abs(ball) < 25 && rank < 30) {
+    const d = bs('C', px, atm, t, v) + bs('P', px, atm, t, v);
+    s = { nom: 'Long Straddle', oyoq: `BUY ${atm} Call + BUY ${atm} Put`, debet: d, maxFoyda: null, be: `${(atm - d).toFixed(2)} / ${(atm + d).toFixed(2)}`,
+      pop: 1 - ustida(px, atm - d, t, v) + ustida(px, atm + d, t, v), maqsadda: harakat - d };
+  } else return null;
+  return { ...s, v, harakat };
+}
+
+// ---------- Sahifalar ----------
+const pul = (x) => (Math.abs(x) >= 1000 ? `$${Math.round(x).toLocaleString('en-US')}` : `$${x.toFixed(2)}`);
+const narx = (x) => (x >= 1000 ? x.toFixed(0) : x >= 1 ? x.toFixed(2) : x.toPrecision(3));
+const foiz = (a, b) => `${b >= a ? '+' : ''}${((b / a - 1) * 100).toFixed(1)}%`;
+
+async function hisobla(kind) {
+  const ret = [];
+  const roy = kind === 'kripto' ? KRIPTO : kind === 'opsion' ? OPSION : AKSIYALAR;
+  await Promise.all(roy.map(async (s) => {
+    try {
+      const b = kind === 'kripto' ? await kriptoShamlari(s) : await aksiyaShamlari(s);
+      if (b.length < 60) return;
+      const tex = texnik(b), yan = await yangiliklar(kind === 'kripto' ? `${s}-USD` : s);
+      const bir = birlashtir(tex, yan), a = atr(b), c = b.map((x) => x.close);
+      const kunlar = kind === 'kripto' ? 365 : 252;
+      ret.push({ s, px: tex.px, atr: a, tex, yan, ...bir, hv: volatillik(c, kunlar), rank: volRank(c, kunlar) });
+    } catch (e) { ret.push({ s, xato: String(e.message || e).slice(0, 60) }); }
+  }));
+  return ret;
+}
+
+function sahifaMatn(kind, data, soz) {
+  const sar = { opsion: '📊 <b>Optionlar</b> — ~1 oylik, xavfi cheklangan strategiyalar', aksiya: '📈 <b>Aksiyalar</b> — kunlik grafik', kripto: '🪙 <b>Kripto</b> — kunlik grafik' }[kind];
+  const qator = [`${sar}\n💰 Balans ${pul(soz.bal)} · har savdoga xavf ${soz.xavf}% (${pul(soz.bal * soz.xavf / 100)})${soz.ozi ? '' : ' — <i>namuna, o\'zingiznikini kiriting</i>'}`];
+  const ok = data.filter((x) => !x.xato);
+  const xatolar = data.filter((x) => x.xato).map((x) => x.s);
+  let sig = 0;
+  if (kind === 'opsion') {
+    const m = muddat();
+    for (const x of ok.sort((a, b) => Math.abs(b.ball) - Math.abs(a.ball))) {
+      const o = opsionTanla(x.px, x.tomon, x.ball, x.hv, x.rank, m);
+      if (!o || o.debet <= 0) continue;
+      const kontrakt = o.debet * 100, son = Math.floor(soz.bal * soz.xavf / 100 / kontrakt);
+      const ikon = x.tomon === 'BUY' ? '🟢' : x.tomon === 'SELL' ? '🔴' : '🟣';
+      qator.push(`\n${ikon} <b>${o.nom} · ${x.s}</b> ($${narx(x.px)}) — ishonch ${x.ishonch}/100
+${o.oyoq} · muddat ${m.sana} (${m.kun} kun)
+1 kontrakt ≈ ${pul(kontrakt)} = max zarar · max foyda ${o.maxFoyda == null ? 'cheksiz' : pul(o.maxFoyda * 100)}
+Zararsizlik nuqtasi ${typeof o.be === 'number' ? '$' + o.be.toFixed(2) : '$' + o.be} · foyda ehtimoli ~${Math.round(o.pop * 100)}% (model)
+Tikish: ${son ? `<b>${son} kontrakt</b> = ${pul(son * kontrakt)} → kutilgan harakatda ${o.maqsadda >= 0 ? '+' : ''}${pul(son * o.maqsadda * 100)} / max zarar −${pul(son * kontrakt)}` : `1 kontrakt xavf limitidan (${pul(soz.bal * soz.xavf / 100)}) qimmat — o'tkazib yuboring`}
+<i>${x.tex.sabab.join(', ')}; volatillik ${Math.round(x.hv * 100)}% (daraja ${x.rank}/100)${x.yan.soni ? `; yangiliklar ${x.yan.ball > 0.15 ? 'ijobiy' : x.yan.ball < -0.15 ? 'salbiy' : 'aralash'} (${x.yan.soni})` : ''}</i>`);
+      if (++sig >= 5) break;
+    }
+    qator.push('\n<i>Premiumlar taxminiy (Black-Scholes); brokerdagi haqiqiy narx farq qiladi — buyurtmadan oldin solishtiring.</i>');
+  } else {
+    for (const x of ok.filter((x) => x.tomon).sort((a, b) => Math.abs(b.ball) - Math.abs(a.ball)).slice(0, 6)) {
+      const buy = x.tomon === 'BUY';
+      const stop = buy ? x.px - 1.5 * x.atr : x.px + 1.5 * x.atr, maq = buy ? x.px + 3 * x.atr : x.px - 3 * x.atr;
+      const mq = miqdor(soz, x.px, stop, maq, kind === 'kripto' ? 6 : 3);
+      const birlik = kind === 'kripto' ? x.s : 'dona';
+      qator.push(`\n${buy ? '🟢' : '🔴'} <b>${x.s} — ${buy ? 'Sotib olish (BUY)' : 'Pasayish (SELL / short)'}</b> · ishonch ${x.ishonch}/100
+Kirish $${narx(x.px)} · Maqsad $${narx(maq)} (${foiz(x.px, maq)}) · Stop $${narx(stop)} (${foiz(x.px, stop)})
+Tikish: <b>${mq.q} ${birlik}</b> ≈ ${pul(mq.narx)} → foyda +${pul(mq.foyda)} / zarar −${pul(mq.zarar)}
+<i>${x.tex.sabab.join(', ')}${x.yan.soni ? `; yangiliklar ${x.yan.ball > 0.15 ? 'ijobiy' : x.yan.ball < -0.15 ? 'salbiy' : 'aralash'} (${x.yan.soni})` : ''}</i>`);
+      sig++;
+    }
+  }
+  if (!sig) qator.push('\nHozir aniq signal yo\'q — bozor noaniq. Keyinroq 🔄 Yangilash.');
+  if (xatolar.length) qator.push(`\n<i>Ma'lumot olinmadi: ${xatolar.join(', ')}</i>`);
+  qator.push('\n' + OGOH);
+  return qator.join('\n');
+}
+
+export const signalTugma = (joriy) => ({ inline_keyboard: [
+  [['opsion', '📊 Optionlar'], ['aksiya', '📈 Aksiyalar'], ['kripto', '🪙 Kripto']].map(([k, t]) => ({ text: (k === joriy ? '● ' : '') + t, callback_data: `sg:${k}` })),
+  [{ text: '🔄 Yangilash', callback_data: `sg:${joriy || 'aksiya'}:yangi` }, { text: '💰 Balans', callback_data: 'sg:balans' }],
+] });
+
+export const signalMenyu = (soz) => `📈 <b>Tomy signallari</b>
+Optionlar, aksiyalar va kripto: indikatorlar + so'nggi yangiliklar. Har signalda kirish, maqsad, stop va balansingizga qarab <b>qancha tikish</b>, foyda va zarar.
+
+💰 Balans ${pul(soz.bal)} · xavf ${soz.xavf}%${soz.ozi ? '' : ' (namuna)'}
+Bo'limni tanlang 👇`;
+
+export const BALANS_YORDAM = `💰 <b>Balans va xavf</b>
+Yozing: <code>Balans 5000</code> yoki <code>Balans 5000 2%</code>
+• Balans — savdoga ajratgan pulingiz ($)
+• Xavf — bitta savdoda stopgacha yo'qotishga tayyor ulush (standart 1%, ko'pi bilan 5%)`;
+
+export function balansParse(text) {
+  const m = String(text).match(/^\s*balans\s*:?\s*\$?\s*([\d][\d,\s]*(?:\.\d+)?)\s*(?:\$)?\s*(?:(?:xavf\s*)?(\d+(?:\.\d+)?)\s*%?)?\s*$/i);
+  if (!m) return null;
+  const bal = Number(m[1].replace(/[,\s]/g, ''));
+  const xavf = m[2] ? Number(m[2]) : null;
+  if (!(bal >= 10 && bal <= 1e8)) return null;
+  return { bal, xavf: xavf == null ? null : Math.min(5, Math.max(0.1, xavf)) };
+}
+
+// kv: { ol(key), yoz(key, v, ttl) }
+export async function sozOl(kv, chat) {
+  const s = await kv.ol(`signal/${chat}`);
+  return s ? { bal: s.bal, xavf: s.xavf || 1, ozi: true } : { bal: 1000, xavf: 1, ozi: false };
+}
+export async function sozYoz(kv, chat, bal, xavf) {
+  const old = await sozOl(kv, chat);
+  const s = { bal, xavf: xavf ?? old.xavf };
+  await kv.yoz(`signal/${chat}`, s, 365 * 86400);
+  return { ...s, ozi: true };
+}
+
+export async function sahifa(kv, chat, kind, yangi = false) {
+  const soz = await sozOl(kv, chat);
+  const key = `signal/sahifa/${kind}`;
+  let k = yangi ? null : await kv.ol(key);
+  if (!k || Date.now() - k.at > KESH_MIN * 60e3) {
+    k = { at: Date.now(), data: await hisobla(kind) };
+    await kv.yoz(key, k, 3600);
+  }
+  const vaqt = new Date(k.at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+  return sahifaMatn(kind, k.data, soz) + `\n<i>Yangilangan: ${vaqt} (NY)</i>`;
+}

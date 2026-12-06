@@ -1,5 +1,6 @@
 import { QOR_HTML } from './qor.js';
 import { YOLLAR } from './yollar.js';
+import * as SG from './signal.js';
 const QOR_URL = 'https://faro-kanal-bot.othermobileapps5.workers.dev/qor';
 // FARO kanal boti — Cloudflare Worker (Telegram webhook).
 // Miya: Gemini (GEMINI_API_KEY). Keyin Claude qo'shiladi: AI_PROVIDER = "claude" + ANTHROPIC/CLAUDE kaliti.
@@ -44,6 +45,25 @@ async function tarixQosh(env, chat, kim, matn) {
 // Oxirgi yasalgan ssenariy (yasash, YouTube'ga yuklash, muqova uchun)
 const oxirgiOl = (env, chat) => kvOl(env, `oxirgi/${chat}`);
 const oxirgiYoz = (env, chat, v) => kvYoz(env, `oxirgi/${chat}`, v, 30 * 86400);
+// 📈 Tomy signallari (bot/signal.js): optionlar, aksiyalar, kripto
+const sgKv = (env) => ({ ol: (k) => kvOl(env, k), yoz: (k, v, ttl) => kvYoz(env, k, v, ttl) });
+async function signallar(env, chat, kind) {
+  const kv = sgKv(env);
+  if (!kind) return say(env, chat, SG.signalMenyu(await SG.sozOl(kv, chat)), { reply_markup: SG.signalTugma(null) });
+  const r = await say(env, chat, '⏳ Tahlil qilinmoqda (narxlar va yangiliklar)…');
+  const text = await SG.sahifa(kv, chat, kind).catch((e) => `Xato: ${esc(e.message)}`);
+  return TG(env, 'editMessageText', { chat_id: chat, message_id: r.result.message_id, text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: SG.signalTugma(kind) });
+}
+async function signalBos(env, cb, kind, yangi) {
+  const chat = cb.message.chat.id, kv = sgKv(env);
+  const tahrir = (text, kb) => TG(env, 'editMessageText', { chat_id: chat, message_id: cb.message.message_id, text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: kb });
+  if (kind === 'menyu') return tahrir(SG.signalMenyu(await SG.sozOl(kv, chat)), SG.signalTugma(null));
+  if (kind === 'balans') return tahrir(SG.BALANS_YORDAM, SG.signalTugma(null));
+  await tahrir('⏳ Tahlil qilinmoqda (narxlar va yangiliklar)…', SG.signalTugma(kind));
+  const text = await SG.sahifa(kv, chat, kind, yangi === 'yangi').catch((e) => `Xato: ${esc(e.message)}`);
+  return tahrir(text, SG.signalTugma(kind));
+}
+const SIGNAL_TUR = (t) => (/opsion|option/i.test(t) ? 'opsion' : /kripto|crypto|bitcoin|btc/i.test(t) ? 'kripto' : /aksiya|stock/i.test(t) ? 'aksiya' : null);
 const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
 // ---------- Gemini ----------
@@ -144,6 +164,7 @@ amal — quyidagilardan BITTASI:
 - ula: bir nechta videoni bittaga ulash. format: "shorts" | "youtube" | "".
 - imzo: videoga hook, subtitr, zoom, «Obuna bo'ling» qo'yish. hook — sarlavha (aytilgan bo'lsa).
 - imzo_uzun: uzun videoga (Drive'dagi fayl) imzo.
+- signal: savdo signallari — opsion, aksiya, kripto; qayerga/qancha pul tikish, nimani sotib olish. mavzu: "opsion" | "aksiya" | "kripto" | "".
 - yordam: bot nima qila olishi so'ralsa.
 - suhbat: boshqa hamma narsa; "javob" ga qisqa, foydali o'zbekcha javob yoz.
 hook — foydalanuvchi aytgan sarlavha matni (o'zi to'qib chiqarma). fayllar — xabardagi .mp4/.mov fayl nomlari.`;
@@ -523,7 +544,7 @@ function sozTugma(s) {
   const j = w.jadval.map((x, i) => ({ ...x, i })).sort((a, b) => a.soat - b.soat);
   return { inline_keyboard: [
     ...j.map((x) => [{ text: qatorQisqa(x), callback_data: `j:run:${x.i}` }, { text: '▶️ Hozir', callback_data: `j:run:${x.i}` }, { text: '❌', callback_data: `j:del:${x.i}` }]),
-    [{ text: '➕ Video qo\'shish', callback_data: 'j:yangi' }],
+    [{ text: '➕ Video qo\'shish', callback_data: 'j:yangi' }, { text: '📈 Signallar', callback_data: 'sg:menyu' }],
     [b('3 daq', 'daqiqa', 3), b('5 daq', 'daqiqa', 5), b('8 daq', 'daqiqa', 8)],
     [b('✅ Tasdiqlab', 'yuklash', 'tasdiq'), b('🤖 Avto yuklash', 'yuklash', 'avto')],
     [{ text: w.googleAI ? '🎨 Google AI: yoqiq' : '🆓 Google AI: o\'chiq', callback_data: `s:googleAI:${w.googleAI ? 0 : 1}` }, { text: s.yoqiq ? '⏸ To\'xtatish' : '▶️ Yoqish', callback_data: `s:yoqiq:${s.yoqiq ? 0 : 1}` }],
@@ -810,7 +831,7 @@ async function onMessage(env, msg) {
   if (text === '🎬 Yangi video') return say(env, chat, 'Qaysi mavzuda? Yozing yoki ovoz yuboring, masalan: «tirakchilar uchun 5 ta tejash usuli».');
   if (text === '/start' || text === '/yordam') {
     await say(env, chat, 'Tugmalar pastda 👇', {
-      reply_markup: { keyboard: [[{ text: '📈 Trend USA' }, { text: '📈 Trend Spanish' }], [{ text: '🤖 AI trend USA' }, { text: '🤖 AI trend Spanish' }], [{ text: '🤖 Tomy' }, { text: '🎬 Yangi video' }], [{ text: '📊 Kanal tahlili' }, { text: '📋 Mavzular' }], [{ text: '❄️ Qor xaritasi', web_app: { url: QOR_URL } }, { text: '❓ Yordam' }]], resize_keyboard: true, is_persistent: true },
+      reply_markup: { keyboard: [[{ text: '📈 Trend USA' }, { text: '📈 Trend Spanish' }], [{ text: '🤖 AI trend USA' }, { text: '🤖 AI trend Spanish' }], [{ text: '🤖 Tomy' }, { text: '📈 Signallar' }, { text: '🎬 Yangi video' }], [{ text: '📊 Kanal tahlili' }, { text: '📋 Mavzular' }], [{ text: '❄️ Qor xaritasi', web_app: { url: QOR_URL } }, { text: '❓ Yordam' }]], resize_keyboard: true, is_persistent: true },
     });
     return say(env, chat, `Salom! Men kanal botingizman.\n\n• Yozing yoki ovoz yuboring: «Tirakchilik haqida shorts yasa»\n• /tahlil — kanal statistikasi va g'oyalar\n• /trend usa · /trend spanish · /trend usa trucking — trendlar va g'oyalar\n• /aitrend usa · /aitrend spanish — AI bilan yasalgan, eng ko'p ko'rilgan videolar (7 kun)\n• /yangi mavzu — yangi video ssenariysi\n• /bugun — kunlik videoni hozir yasash\n• YouTube havolasini yuboring — referens tahlili (hook, temp, tuzilma, g'oyalar)\n• /mavzular — Tomy'ning mavzular ro'yxati (yopiq repo); «mavzu qo'sh: …» — har qator bitta mavzu\n• /tomy (yoki /sozlama) — Tomy, kunlik video agenti: jadval (English/Español, Uzun/Shorts, soat), muqova\n• Video yuboring + izoh «Imzo: hook» — hook, subtitr, zoom, «Obuna bo'ling» (bepul)\n• Video yuboring + izoh «Qirq» — eng yaxshi 2–3 sahna, ball bilan, Shorts qilib\n• Video yuboring + izoh «Montaj» — eng yaxshi lahzalardan bitta Shorts\n• 2–10 ta videoni albom qilib yuboring + izoh «Ula» — bitta videoga ulayman (Ula shorts / Ula youtube)`);
   }
@@ -827,6 +848,14 @@ async function onMessage(env, msg) {
   }
   if (text.startsWith('/referens')) return say(env, chat, 'Havolani ham yozing: /referens https://youtu.be/…');
   if (/^\/?qor\b|qor xarita/i.test(text)) return say(env, chat, "❄️ <b>AQSh qor xaritasi</b> — qor qalinligi, qishki ogohlantirishlar va yo'l xavfi (NOAA, jonli).", { reply_markup: { inline_keyboard: [[{ text: '❄️ Xaritani ochish', web_app: { url: QOR_URL } }], [{ text: '🌐 Brauzerda', url: QOR_URL }]] } });
+  {
+    const bal = SG.balansParse(text);
+    if (bal) {
+      const z = await SG.sozYoz(sgKv(env), chat, bal.bal, bal.xavf);
+      return say(env, chat, `💰 Saqlandi: balans <b>$${z.bal.toLocaleString('en-US')}</b>, har savdoga xavf <b>${z.xavf}%</b> ($${(z.bal * z.xavf / 100).toFixed(2)}).`, { reply_markup: SG.signalTugma(null) });
+    }
+  }
+  if (/^\/?signal|^📈 signallar|^signallar?\b/i.test(text)) return signallar(env, chat, SIGNAL_TUR(text));
   if (text.startsWith('/sozlama') || /^\/?tomy\b/i.test(text)) return sozlama(env, chat);
   if (text.startsWith('/mavzular')) return mavzular(env, chat);
   {
@@ -889,6 +918,8 @@ async function niyat(env, chat, msg, text, vid) {
       return trend(env, chat, /spanish|es/i.test(String(n.joy)) ? AI_TREND.spanish : AI_TREND.usa);
     case 'tomy':
       return sozlama(env, chat);
+    case 'signal':
+      return signallar(env, chat, SIGNAL_TUR(String(n.mavzu || '')));
     case 'bugun':
       return kunlik(env, chat);
     case 'referens': {
@@ -943,6 +974,7 @@ async function onCallback(env, cb) {
   await TG(env, 'answerCallbackQuery', { callback_query_id: cb.id });
   if (k === 's') return sozBos(env, cb, name, fmt); // sozlama tugmalari (xabar qoladi, yangilanadi)
   if (k === 'j') return jadvalBos(env, cb, cb.data.split(':').slice(1)); // kunlik jadval
+  if (k === 'sg') return signalBos(env, cb, name, fmt); // Tomy signallari: sahifalar, yangilash, balans
   if (k === 'm') return mavBos(env, cb, cb.data.split(':')[1], cb.data.split(':')[2]); // mavzular: ⬆️ / 🗑
   if (k === 'n') return newVideo(env, chat, { mavzu: cb.data.slice(2), format: 'shorts', til: 'uz' }); // trend g'oyasi (tugmalar qoladi)
   if (k === 'v') {
