@@ -1,4 +1,4 @@
-# CODEMAP — Remotion
+# CODEMAP — remotion
 
 > Avtomatik yasaladi (`scripts/codemap.py`). Qo'lda tahrirlamang.
 > Claude: kodni o'qishdan oldin shu faylga qarang — kerakli faylni toping, keyin faqat o'shani o'qing.
@@ -15,7 +15,7 @@
 | `.claude/skills/yt-script` | 4 | 130 |
 | `.claude/skills/yt-viral` | 3 | 75 |
 | `blender` | 3 | 637 |
-| `bot` | 7 | 1844 |
+| `bot` | 7 | 1896 |
 | `cloudflare/remotion-runner/src` | 1 | 101 |
 | `scripts` | 33 | 3701 |
 | `src` | 6 | 292 |
@@ -84,8 +84,8 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 
 ### bot/
 - `qor.js` (437) — ❄️ AQSh qor xaritasi — bot serverida (GET /qor). Ma'lumot: NOAA ArcGIS `export` rasmlari (CORS shart emas). - Hozir: qor qalinligi — NOHRSC … · QOR_HTML
-- `signal.js` (309) — 📈 Signallar (Tomy) — Optionlar, Aksiyalar, Kripto. Tekin, kalitsiz manbalar: aksiya shamlari — Yahoo chart (zaxira: Stooq CSV), kripto — Coi… · AKSIYALAR, KRIPTO, OPSION, yahooParse, stooqParse, coinbaseParse, rssSarlavhalar, kayfiyat, ema, rsi, atr, volatillik, +14
-- `worker.js` (1095) · default
+- `signal.js` (352) — 📈 Signallar (Tomy) — Optionlar, Aksiyalar, Kripto. Tekin, kalitsiz manbalar: aksiya shamlari — Yahoo chart (zaxira: Stooq CSV), kripto — Coi… · AKSIYALAR, KRIPTO, OPSION, yahooParse, stooqParse, coinbaseParse, rssSarlavhalar, kayfiyat, ema, rsi, atr, volatillik, +16
+- `worker.js` (1104) · default
 - `yollar.js` (3) — AQSh interstate yo'llari (Natural Earth 10m, public domain) — scripts/yollar.py bilan yasalgan · YOLLAR
 
 ### cloudflare/remotion-runner/src/
@@ -184,4 +184,4 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 
 ## Eng ko'p import qilinadigan modullar
 
-`types` ×11, `fonts` ×10, `kit` ×7, `util` ×6, `timeline.json` ×4, `Spacecraft` ×3, `gemini-omni.mjs` ×2, `HomePilotAd` ×2, `whip-timeline.json` ×2, `qor.js` ×1, `yollar.js` ×1, `signal.js` ×1, `ScriptVideo` ×1, `namuna.json` ×1, `UzunImzo` ×1
+`types` ×11, `fonts` ×10, `kit` ×7, `util` ×6, `timeline.json` ×4, `Spacecraft` ×3, `gemini-omni.mjs` ×2, `HomePilotAd` ×2, `whip-timeline.json` ×2, `qor.js` ×1, `yollar.js` ×1, `signal.js` ×1, `signal-ilova.js` ×1, `ScriptVideo` ×1, `namuna.json` ×1

@@ -1,6 +1,7 @@
 import { QOR_HTML } from './qor.js';
 import { YOLLAR } from './yollar.js';
 import * as SG from './signal.js';
+import { SIGNAL_HTML } from './signal-ilova.js';
 const QOR_URL = 'https://faro-kanal-bot.othermobileapps5.workers.dev/qor';
 // FARO kanal boti — Cloudflare Worker (Telegram webhook).
 // Miya: Gemini (GEMINI_API_KEY). Keyin Claude qo'shiladi: AI_PROVIDER = "claude" + ANTHROPIC/CLAUDE kaliti.
@@ -1060,6 +1061,14 @@ export default {
     if (req.method === 'GET' && new URL(req.url).pathname === '/qor-rasm') { // qor xaritasi: NOHRSC rasmi (piksel o'qish uchun CORS kerak)
       const r = await fetch('https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer/export' + new URL(req.url).search, { cf: { cacheTtl: 900, cacheEverything: true } });
       return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/png', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=900' } });
+    }
+    if (req.method === 'GET' && new URL(req.url).pathname === '/signal') return new Response(SIGNAL_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+    if (req.method === 'GET' && new URL(req.url).pathname === '/signal/data') { // mini-ilova: signallar JSON (faqat o'qish, savdo yo'q)
+      const u = new URL(req.url), kind = u.searchParams.get('kind');
+      if (!['opsion', 'aksiya', 'kripto'].includes(kind)) return new Response('kind?', { status: 400 });
+      try {
+        return Response.json(await SG.ilovaData(sgKv(env), kind, u.searchParams.get('yangi') === '1'), { headers: { 'Cache-Control': 'no-store' } });
+      } catch (e) { return new Response(String(e.message || e).slice(0, 200), { status: 502 }); }
     }
     if (req.method === 'GET' && new URL(req.url).pathname === '/qor') return new Response(QOR_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
     if (req.method !== 'POST') return sahifa(new URL(req.url).pathname);
