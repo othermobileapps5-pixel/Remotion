@@ -10,7 +10,7 @@ jobs:
           B=https://faro-kanal-bot.othermobileapps5.workers.dev
           for k in opsion aksiya kripto; do curl -s "$B/signal/data?kind=$k" -o $k.json -w "$k %{http_code} %{size_download}\n"; done
           curl -s $B/signal/demo -o demo.json -w "demo %{http_code}\n"
-          head -c 300 opsion.json; echo
+          for k in opsion aksiya kripto demo; do echo "DUMP $k $(base64 -w0 $k.json)"; done
           python3 - <<'P'
           import json
           for k in ['opsion','aksiya','kripto','demo']:
