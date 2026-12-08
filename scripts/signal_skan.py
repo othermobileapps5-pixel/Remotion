@@ -50,6 +50,9 @@ def http(url, data=None, headers=None, timeout=25):
 
 
 # ---------- Ro'yxatlar ----------
+SEKTOR = {}  # ticker -> GICS sektor (Wikipedia jadvallaridan)
+
+
 def wiki_royxat(sahifa):
     html = http(f'https://en.wikipedia.org/wiki/{sahifa}').decode('utf-8', 'ignore')
     out = {}
@@ -59,10 +62,13 @@ def wiki_royxat(sahifa):
         if not sym:
             continue
         nom = cols.get('security') or cols.get('company')
+        sek = next((cols[k] for k in cols if 'sector' in k), None) or next((cols[k] for k in cols if 'industry' in k and 'sub' not in k), None)
         for _, r in t.iterrows():
             s = str(r[sym]).strip().replace('.', '-')
             if re.fullmatch(r'[A-Z][A-Z\-]{0,6}', s):
                 out[s] = str(r[nom]).strip() if nom else s
+                if sek is not None and str(r[sek]).strip() not in ('', 'nan'):
+                    SEKTOR.setdefault(s, str(r[sek]).strip())
         if len(out) > 50:
             break
     return out
@@ -74,7 +80,7 @@ def aksiya_bazasi():
                         ('List_of_S%26P_400_companies', 'S&P 400'), ('List_of_S%26P_600_companies', 'S&P 600')]:
         try:
             r = wiki_royxat(sahifa)
-            log(f'{nom}: {len(r)}')
+            log(f'{nom}: {len(r)} (sektor: {len(SEKTOR)})')
             for s, n in r.items():
                 baza.setdefault(s, n)
                 indeks.setdefault(s, nom)
@@ -275,12 +281,13 @@ def signal_items(rows, kind):
     ok = [x for x in rows if x['tomon'] and x['ishonch'] >= MIN_ISHONCH and 3 * x['atr'] / x['px'] >= MIN_POT[kind]]
     ok.sort(key=lambda x: -(3 * x['atr'] / x['px']) * x['ishonch'])
     items = []
-    for x in ok[:60]:
+    for x in ok[:100 if kind == 'aksiya' else 60]:
         buy = x['tomon'] == 'BUY'
         items.append({'s': x['s'], 'nom': x['nom'][:40], 'px': round(x['px'], 6), 'tomon': x['tomon'], 'ishonch': x['ishonch'],
                       'stop': round(x['px'] - 1.5 * x['atr'] if buy else x['px'] + 1.5 * x['atr'], 6),
                       'maq': round(x['px'] + 3 * x['atr'] if buy else x['px'] - 3 * x['atr'], 6),
-                      'sabab': x['tex']['sabab'], 'yan': x['yan'], 'arzon': x['arzon'], 'oy': round(x['oy'], 4), 'yil': round(x['yil'], 4)})
+                      'sabab': x['tex']['sabab'], 'yan': x['yan'], 'arzon': x['arzon'], 'oy': round(x['oy'], 4), 'yil': round(x['yil'], 4),
+                      'sektor': SEKTOR.get(x['s'])})
     return items
 
 
@@ -293,7 +300,7 @@ def arzon_items(rows):
         out.append({'s': x['s'], 'nom': x['nom'][:40], 'px': round(x['px'], 4), 'tomon': 'BUY', 'ishonch': x['ishonch'],
                     'stop': round(x['px'] - 2.5 * x['atr'], 4), 'maq': round(x['px'] * (1 + max(0.12, x['oy'] * 3)), 4),
                     'sabab': x['tex']['sabab'], 'yan': x['yan'], 'arzon': True, 'oy': round(x['oy'], 4), 'yil': round(x['yil'], 4),
-                    'uzoq': True})
+                    'uzoq': True, 'sektor': SEKTOR.get(x['s'])})
     return out
 
 
