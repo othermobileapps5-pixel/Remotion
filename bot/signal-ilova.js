@@ -66,6 +66,8 @@ nav svg{width:22px;height:22px}
 .sek{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}.sek::-webkit-scrollbar{display:none}
 .sek button{flex:none;min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mute);font:600 13px Inter,sans-serif;padding:0 12px;white-space:nowrap}
 .sek button.on{background:#1d6fb8;border-color:#1d6fb8;color:#fff}
+.nega{margin-top:10px;width:100%;min-height:40px;border-radius:10px;border:1px solid var(--line);background:#1b1e23;color:var(--ink);font:600 13.5px Inter,sans-serif}
+.sabl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px}.sabl li{display:flex;gap:8px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{border-radius:16px;padding:12px;color:#fff}
 .tile .tl{font-size:12px;font-weight:700;opacity:.9}.tile .tv{font-size:24px;font-weight:800;line-height:1.2}
@@ -98,6 +100,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
   <button data-k="kripto" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 8h4a2 2 0 010 4h-4m0 0h4.5a2 2 0 010 4H9.5V8m1.5-2v2m0 8v2m2.5-12v2m0 8v2"/></svg>Kripto</button>
   <button data-k="demo" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 15l3-3 3 2 4-5"/></svg>Demo hisob</button>
 </nav>
+<dialog id="sab" aria-labelledby="sabT"><b id="sabT" style="font-size:16px;display:block;margin-bottom:8px"></b><ul id="sabL" class="sabl"></ul><form method="dialog"><button class="btn">Yopish</button></form></dialog>
 <dialog id="dlg"><form method="dialog" id="frm">
   <b style="font-size:17px">Balans va xavf</b>
   <label for="bal">Savdoga ajratgan pulingiz ($)</label><input id="bal" inputmode="decimal" placeholder="5000">
@@ -164,6 +167,36 @@ function grafik(pts, px, be) {
     '<text x="' + Math.min(W - 78, X(px) + 4) + '" y="' + (P + 10) + '" fill="#c9ced6" font-size="11">hozir $' + narx(px) + '</text></svg>';
 }
 
+const NEGA = [];
+function negaBtn(x) { NEGA.push(x); return '<button class="nega" data-i="' + (NEGA.length - 1) + '">💡 Nega bu signal?</button>'; }
+const STRAT = {
+  'Long Call': 'Call sotib olinadi: narx oshsa foyda, tushsa zarar faqat tikilgan pul bilan cheklangan.',
+  'Long Put': 'Put sotib olinadi: narx tushsa foyda, oshsa zarar faqat tikilgan pul bilan cheklangan.',
+  'Bull Call Spread': 'Arzonroq call olinib, qimmatrog\\'i sotiladi: narx o\\'rtacha oshishiga tikish, xarajat va foyda ikkalasi ham cheklangan.',
+  'Bear Put Spread': 'Bir put olinib, pastrog\\'i sotiladi: narx o\\'rtacha tushishiga tikish, xarajat va foyda ikkalasi ham cheklangan.',
+  'Long Straddle': 'Bir xil narxdagi call va put olinadi: narx qaysi tomonga bo\\'lsa ham kuchli yursa foyda.' };
+function negaOch(x) {
+  const o = kind === 'opsion', li = [];
+  const tur = o ? (x.tomon === 'BUY' ? 'CALL ↑ — narx oshishi kutilmoqda' : x.tomon === 'SELL' ? 'PUT ↓ — narx tushishi kutilmoqda' : 'STRADDLE — katta yurish kutilmoqda')
+    : x.uzoq ? 'BUY — oylab ushlash uchun' : x.tomon === 'BUY' ? 'BUY ↑ — narx oshishi kutilmoqda' : 'SELL ↓ — narx tushishi kutilmoqda';
+  (x.sabab || []).forEach((s) => li.push(['📊', s]));
+  if (x.yan && x.yan.soni) li.push(['📰', 'Yangiliklar ' + (x.yan.ball > 0.15 ? 'ijobiy' : x.yan.ball < -0.15 ? 'salbiy' : 'aralash') + ' (' + x.yan.soni + ' ta sarlavha)']);
+  if (x.arzon) li.push(['📅', '1 oyda ' + (x.oy >= 0 ? '+' : '') + (x.oy * 100).toFixed(1) + '%, 1 yilda ' + (x.yil >= 0 ? '+' : '') + (x.yil * 100).toFixed(0) + '%']);
+  if (x.sektor) li.push(['🏭', 'Sektor: ' + sekNom(x.sektor)]);
+  if (o) {
+    li.push(['🧩', (STRAT[x.nom] || x.nom) + ' (' + x.oyoq + ')']);
+    li.push(['🌡️', 'Volatillik ' + Math.round(x.hv * 100) + '% (yil davomidagi darajasi ' + x.rank + '/100)']);
+    li.push(['🎯', 'Foyda ehtimoli ~' + Math.round(x.pop * 100) + '% (model), muddat ' + x.muddat.kun + ' kun']);
+  } else {
+    const fz = Math.abs(x.maq / x.px - 1) * 100, zr = Math.abs(x.stop / x.px - 1) * 100;
+    li.push(['🎯', 'Maqsad ' + fz.toFixed(1) + '%, stop ' + zr.toFixed(1) + '% — foyda zarardan ' + (fz / zr).toFixed(1) + ' barobar katta']);
+  }
+  li.push(['✅', 'Ishonch ' + x.ishonch + '/100 (68 dan past signallar ko\\'rsatilmaydi)']);
+  $('sabT').textContent = x.s + ' — ' + tur;
+  $('sabL').innerHTML = li.map((r) => '<li><span aria-hidden="true">' + r[0] + '</span><span>' + esc(r[1]) + '</span></li>').join('');
+  $('sab').showModal();
+}
+
 function opsionKarta(x) {
   const lim = soz.bal * soz.xavf / 100, son = Math.floor(lim / x.debet);
   const be = typeof x.be === 'number' ? '$' + x.be.toFixed(2) : '$' + x.be;
@@ -176,7 +209,7 @@ function opsionKarta(x) {
     '<div class="lbl r" style="margin-top:8px">Max zarar</div><div class="big r">' + pul(x.debet) + '</div></div></div>' +
     '<div class="foot"><div><div class="m">Strategiya</div><b>' + esc(x.oyoq) + '</b></div><div><div class="m">Muddat</div><b>' + esc(x.muddat.sana) + ' (' + x.muddat.kun + ' kun)</b></div>' +
     '<div><div class="m">Zararsizlik</div><b>' + esc(be) + '</b></div><div><div class="m">Foyda ehtimoli</div><b>~' + Math.round(x.pop * 100) + '% (model)</b></div></div>' +
-    '<div class="why">' + esc(x.sabab.join(', ')) + '; volatillik ' + Math.round(x.hv * 100) + '% (daraja ' + x.rank + '/100)' + esc(yanMatn(x.yan)) + '</div>' +
+    negaBtn(x) +
     '<div class="conf" title="Ishonch"><b style="width:' + x.ishonch + '%"></b></div></article>';
 }
 
@@ -192,7 +225,7 @@ function oddiyKarta(x, kripto) {
     '<div class="lbl r" style="margin-top:8px">Max zarar</div><div class="big r">−' + Math.abs((x.stop / x.px - 1) * 100).toFixed(1) + '% (' + pul(q.zarar) + ')</div></div>' +
     '<div class="sep"><div class="kv"><span class="m">Kirish</span><b>$' + narx(x.px) + '</b></div><div class="kv"><span class="m">Maqsad</span><b>$' + narx(x.maq) + '</b></div>' +
     '<div class="kv"><span class="m">Stop</span><b>$' + narx(x.stop) + '</b></div><div class="kv"><span class="m">Xavf:foyda</span><b>1:' + (Math.abs(x.maq - x.px) / Math.abs(x.px - x.stop)).toFixed(1) + '</b></div></div></div>' +
-    '<div class="why">' + esc(x.sabab.join(', ')) + esc(yanMatn(x.yan)) + '</div>' +
+    negaBtn(x) +
     '<div class="conf" title="Ishonch ' + x.ishonch + '/100"><b style="width:' + x.ishonch + '%"></b></div></article>';
 }
 
@@ -201,7 +234,7 @@ function chiz() {
   const d = oxirgi; if (!d || d.kind !== kind) return;
   if (kind === 'demo') return chizDemo(d);
   $('subt').textContent = ' ta tekshirildi · faqat aniq yurishlilari';
-  const L = $('list');
+  const L = $('list'); NEGA.length = 0;
   const arz = kind === 'aksiya' && bolim === 'arzon';
   const hamma = arz ? (d.arzon || []) : d.items;
   const sanoq = {}; if (kind === 'aksiya') hamma.forEach((x) => { const n = sekNom(x.sektor); if (n) sanoq[n] = (sanoq[n] || 0) + 1; });
@@ -215,6 +248,7 @@ function chiz() {
   else if (!items.length) { L.innerHTML = chips + '<div class="c" style="text-align:center"><b>Hozir aniq signal yo\\'q</b><div class="m" style="margin-top:6px">Tekshirilgan aktivlarning birortasida aniq, foydali yurish yo\\'q. Keyinroq yangilang.</div></div>'; }
   else L.innerHTML = chips + items.map((x) => kind === 'opsion' ? opsionKarta(x) : oddiyKarta(x, kind === 'kripto')).join('');
   L.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => { bolim = b.dataset.b; sektor = ''; chiz(); window.scrollTo(0, 0); }));
+  L.querySelectorAll('.nega').forEach((b) => b.addEventListener('click', () => negaOch(NEGA[b.dataset.i])));
   L.querySelectorAll('.sek button').forEach((b) => b.addEventListener('click', () => { sektor = b.dataset.s; chiz(); }));
   if (d.xato && d.xato.length) L.insertAdjacentHTML('beforeend', '<p class="note">Ma\\'lumot olinmadi: ' + esc(d.xato.join(', ')) + '</p>');
   if (kind === 'opsion') L.insertAdjacentHTML('beforeend', '<p class="note">' + (d.skan ? 'Premiumlar opsion zanjiridagi o\\'rta narx (bid/ask) — brokerda biroz farq qilishi mumkin.' : 'Premiumlar taxminiy (Black-Scholes) — brokerdagi narx farq qiladi.') + '</p>');
