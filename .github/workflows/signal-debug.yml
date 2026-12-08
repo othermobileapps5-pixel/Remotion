@@ -1,0 +1,23 @@
+name: Signal debug
+on:
+  push:
+    branches: [claude/signal-debug]
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          B=https://faro-kanal-bot.othermobileapps5.workers.dev
+          for k in opsion aksiya kripto; do curl -s "$B/signal/data?kind=$k" -o $k.json -w "$k %{http_code} %{size_download}\n"; done
+          curl -s $B/signal/demo -o demo.json -w "demo %{http_code}\n"
+          head -c 300 opsion.json; echo
+          python3 - <<'P'
+          import json
+          for k in ['opsion','aksiya','kripto','demo']:
+              try:
+                  d=json.load(open(k+'.json'))
+                  it=d.get('items',[])
+                  print(k,'items',len(it),'keys',sorted(it[0].keys()) if it else None)
+                  if it: print(json.dumps(it[0])[:1500])
+              except Exception as e: print(k,'ERR',e, open(k+'.json').read()[:300])
+          P
