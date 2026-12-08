@@ -309,6 +309,22 @@ async function ula(env, chat, { fayllar, driveFayllar, format, hook }) {
   return say(env, chat, `🔗 <b>Ulayapman</b>: ${n} ta video, yuborilgan tartibda, silliq o'tishlar bilan.\n${fmt}; hook, subtitr, zoom va «Obuna bo'ling» qo'shiladi. 5–15 daqiqada shu yerga keladi.`);
 }
 
+// Telegram mini-ilova initData imzosini tekshirish (HMAC-SHA256, kalit = bot tokeni). To'g'ri bo'lsa user obyektini qaytaradi.
+async function tgInitData(env, initData) {
+  if (!initData || !env.TELEGRAM_BOT_TOKEN) return null;
+  const p = new URLSearchParams(initData), hash = p.get('hash');
+  if (!hash) return null;
+  p.delete('hash');
+  const dcs = [...p.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}=${v}`).join('\n');
+  const enc = new TextEncoder();
+  const hmac = async (key, msg) => new Uint8Array(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc.encode(msg)));
+  const sir = await hmac(enc.encode('WebAppData'), env.TELEGRAM_BOT_TOKEN);
+  const hex = [...(await hmac(sir, dcs))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  if (hex !== hash) return null;
+  if (Date.now() / 1000 - Number(p.get('auth_date') || 0) > 86400) return null;
+  try { return JSON.parse(p.get('user') || 'null'); } catch { return null; }
+}
+
 async function dispatchMain(env, workflow, inputs) {
   const r = await GH(env, `/actions/workflows/${workflow}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main', inputs }) });
   if (!r.ok) throw new Error(`Workflow ${r.status}: ${(await r.text()).slice(0, 200)}`);
@@ -1060,6 +1076,16 @@ export default {
       for (const k of ['aksiya', 'kripto', 'opsion']) if (p[k]) await kv.yoz(`signal/skan/${k}`, p[k], 3 * 86400);
       if (p.demo) await kv.yoz('signal/demo', p.demo, 365 * 86400);
       return Response.json({ ok: true, olindi: Object.keys(p) });
+    }
+    if (req.method === 'POST' && new URL(req.url).pathname === '/signal/yangila') { // mini-ilova «Yangilash»: skanni hozir ishga tushirish (faqat egasi)
+      const { initData } = await req.json().catch(() => ({}));
+      const u = await tgInitData(env, initData);
+      if (!u || String(u.id) !== String(env.OWNER_CHAT_ID)) return Response.json({ ok: false, xato: 'Faqat Telegram ichida, egasi uchun' }, { status: 403 });
+      const kv = sgKv(env), oxirgi = await kv.ol('signal/yangila');
+      if (oxirgi && Date.now() - oxirgi < 10 * 60e3) return Response.json({ ok: true, ketyapti: true, boshlandi: oxirgi });
+      await dispatchMain(env, 'signal-skan.yml', { demo_yangi: 'false' });
+      await kv.yoz('signal/yangila', Date.now(), 3600);
+      return Response.json({ ok: true, boshlandi: Date.now() });
     }
     if (req.method === 'GET' && new URL(req.url).pathname === '/signal/demo') {
       return Response.json((await kvOl(env, 'signal/demo')) || {}, { headers: { 'Cache-Control': 'no-store' } });

@@ -276,7 +276,34 @@ async function yukla(yangi) {
   }
 }
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { kind = b.dataset.k; try { localStorage.setItem('tomy-signal-tab', kind); } catch (e) {} yukla(false); }));
-$('yangila').onclick = () => yukla(true);
+let kuzat = null;
+function xabar(t) { let el = $('toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:7;background:#1f2329;border:1px solid #2a2d34;border-radius:12px;padding:10px 12px;font-size:13.5px;text-align:center'; document.body.appendChild(el); } el.textContent = t; el.hidden = !t; }
+async function yangilaBos() {
+  const b = $('yangila');
+  if (!(tg && tg.initData)) { yukla(true); return; }
+  b.disabled = true; b.textContent = 'Yuborilmoqda…';
+  try {
+    const avval = await fetch('/signal/demo').then((r) => r.json()).then((d) => d.yangilandi || '').catch(() => '');
+    const r = await fetch('/signal/yangila', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tg.initData }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.xato || r.status);
+    b.textContent = 'Yangilanmoqda…';
+    xabar(j.ketyapti ? 'Skan allaqachon ketyapti — natija bir necha daqiqada keladi.' : 'Skan boshlandi: narxlar, signallar va demo orderlar ~4 daqiqada yangilanadi.');
+    const t0 = Date.now(); clearInterval(kuzat);
+    kuzat = setInterval(async () => {
+      const d = await fetch('/signal/demo').then((r) => r.json()).catch(() => ({}));
+      if ((d.yangilandi && d.yangilandi !== avval) || Date.now() - t0 > 9 * 60e3) {
+        clearInterval(kuzat); b.disabled = false; b.textContent = 'Yangilash';
+        xabar(d.yangilandi !== avval ? 'Yangilandi ✓' : 'Hali tugamadi — birozdan keyin qayta oching.'); setTimeout(() => xabar(''), 4000);
+        yukla(false);
+      }
+    }, 20000);
+  } catch (e) {
+    b.disabled = false; b.textContent = 'Yangilash';
+    xabar('Yangilab bo\\'lmadi: ' + e.message); setTimeout(() => xabar(''), 5000);
+  }
+}
+$('yangila').onclick = yangilaBos;
 $('balBtn').onclick = () => { $('bal').value = soz.bal; $('xavf').value = soz.xavf; $('err').textContent = ''; $('dlg').showModal(); };
 ['bal', 'xavf'].forEach((id) => $(id).addEventListener('input', () => { $('err').textContent = ''; }));
 $('frm').addEventListener('submit', (e) => {
