@@ -251,51 +251,80 @@ const roySoni = (kind) => (kind === 'kripto' ? KRIPTO : kind === 'opsion' ? OPSI
 const aksiyaSaral = (ok, kind) => ok.filter((x) => x.tomon && x.ishonch >= MIN_ISHONCH && 3 * x.atr / x.px >= MIN_POT[kind])
   .sort((a, b) => potAksiya(b) - potAksiya(a));
 
-function sahifaMatn(kind, data, soz) {
-  const sar = { opsion: '📊 <b>Optionlar</b> — ~1 oylik, xavfi cheklangan', aksiya: '📈 <b>Aksiyalar</b> — kunlik grafik', kripto: '🪙 <b>Kripto</b> — kunlik grafik' }[kind] + `\n<i>${roySoni(kind)} ta aktiv tekshirildi · faqat aniq yurishi va potensial foydasi borlari · eng foydalisi birinchi</i>`;
-  const qator = [`${sar}\n💰 Balans ${pul(soz.bal)} · har savdoga xavf ${soz.xavf}% (${pul(soz.bal * soz.xavf / 100)})${soz.ozi ? '' : ' — <i>namuna, o\'zingiznikini kiriting</i>'}`];
-  const ok = data.filter((x) => !x.xato);
-  const xatolar = data.filter((x) => x.xato).map((x) => x.s);
-  let sig = 0;
+// Signal turi — yaqqol: aksiya/kripto BUY (sotib oling) yoki SELL (soting / short); opsion CALL (oshishiga) yoki PUT (tushishiga)
+export function turBelgi(kind, x) {
   if (kind === 'opsion') {
-    const m = muddat();
-    for (const { x, o } of opsionlar(ok, m)) {
-      const kontrakt = o.debet * 100, son = Math.floor(soz.bal * soz.xavf / 100 / kontrakt);
-      const ikon = x.tomon === 'BUY' ? '🟢' : x.tomon === 'SELL' ? '🔴' : '🟣';
-      const lim = soz.bal * soz.xavf / 100;
-      qator.push(`\n${ikon} <b>${o.nom} · ${x.s}</b> ($${narx(x.px)}) — ishonch ${x.ishonch}/100
-${son ? `💵 <b>TIKISH: ${pul(son * kontrakt)}</b> (${son} kontrakt) → foyda ~+${pul(son * o.maqsadda * 100)} / max zarar −${pul(son * kontrakt)}` : `💵 <b>TIKISH: ${pul(kontrakt)}</b> (1 kontrakt) — ⚠️ xavf limitingizdan (${pul(lim)}) yuqori`}
-${o.oyoq} · muddat ${m.sana} (${m.kun} kun)
-1 kontrakt ≈ ${pul(kontrakt)} = max zarar · max foyda ${o.maxFoyda == null ? 'cheksiz' : pul(o.maxFoyda * 100)}
-Zararsizlik nuqtasi ${typeof o.be === 'number' ? '$' + o.be.toFixed(2) : '$' + o.be} · foyda ehtimoli ~${Math.round(o.pop * 100)}% (model)
-<i>${x.tex.sabab.join(', ')}; volatillik ${Math.round(x.hv * 100)}% (daraja ${x.rank}/100)${x.yan.soni ? `; yangiliklar ${x.yan.ball > 0.15 ? 'ijobiy' : x.yan.ball < -0.15 ? 'salbiy' : 'aralash'} (${x.yan.soni})` : ''}</i>`);
-      if (++sig >= 6) break;
-    }
-    qator.push('\n<i>Premiumlar taxminiy (Black-Scholes); brokerdagi haqiqiy narx farq qiladi — buyurtmadan oldin solishtiring.</i>');
-  } else {
-    for (const x of aksiyaSaral(ok, kind).slice(0, 6)) {
-      const buy = x.tomon === 'BUY';
-      const stop = buy ? x.px - 1.5 * x.atr : x.px + 1.5 * x.atr, maq = buy ? x.px + 3 * x.atr : x.px - 3 * x.atr;
-      const mq = miqdor(soz, x.px, stop, maq, kind === 'kripto' ? 6 : 3);
-      const birlik = kind === 'kripto' ? x.s : 'dona';
-      qator.push(`\n${buy ? '🟢' : '🔴'} <b>${x.s} — ${buy ? 'Sotib olish (BUY)' : 'Pasayish (SELL / short)'}</b> · ishonch ${x.ishonch}/100
-💵 <b>TIKISH: ${pul(mq.narx)}</b> (${mq.q} ${birlik}) → foyda <b>+${pul(mq.foyda)}</b> / zarar −${pul(mq.zarar)}
-Kirish $${narx(x.px)} · Maqsad $${narx(maq)} (${foiz(x.px, maq)}) · Stop $${narx(stop)} (${foiz(x.px, stop)})
-<i>${x.tex.sabab.join(', ')}${x.yan.soni ? `; yangiliklar ${x.yan.ball > 0.15 ? 'ijobiy' : x.yan.ball < -0.15 ? 'salbiy' : 'aralash'} (${x.yan.soni})` : ''}</i>`);
-      sig++;
+    if (/Call/.test(x.nom)) return { kod: 'CALL', matn: '🟢 <b>CALL · narx OSHISHIGA</b>', rang: 'g' };
+    if (/Put/.test(x.nom)) return { kod: 'PUT', matn: '🔴 <b>PUT · narx TUSHISHIGA</b>', rang: 'r' };
+    return { kod: 'STRADDLE', matn: '🟣 <b>STRADDLE · katta harakatga</b>', rang: 'p' };
+  }
+  return x.tomon === 'BUY' ? { kod: 'BUY', matn: '🟢 <b>BUY · SOTIB OLING</b>', rang: 'g' } : { kod: 'SELL', matn: '🔴 <b>SELL · SOTING / short</b>', rang: 'r' };
+}
+const yanMatn = (y) => (y && y.soni ? `; yangiliklar ${y.ball > 0.15 ? 'ijobiy' : y.ball < -0.15 ? 'salbiy' : 'aralash'} (${y.soni})` : '');
+
+function matnItems(kind, d, soz) {
+  const sar = { opsion: '📊 <b>Optionlar</b>', aksiya: '📈 <b>Aksiyalar</b>', kripto: '🪙 <b>Kripto</b>' }[kind];
+  const lim = soz.bal * soz.xavf / 100;
+  const q = [`${sar} — ${d.jami} ta tekshirildi, ${d.items.length} ta aniq signal${d.skan ? '' : ' (tezkor rejim)'}
+<i>Eng potensial foydalisi birinchi</i>
+💰 Balans ${pul(soz.bal)} · xavf ${soz.xavf}% (${pul(lim)})${soz.ozi ? '' : ' — <i>namuna</i>'}`];
+  for (const x of d.items.slice(0, 6)) {
+    const t = turBelgi(kind, x);
+    if (kind === 'opsion') {
+      const son = Math.floor(lim / x.debet);
+      q.push(`\n${t.matn}
+<b>${x.s}</b> ($${narx(x.px)}) · ${x.nom} · ishonch ${x.ishonch}/100
+${son ? `💵 <b>TIKISH: ${pul(son * x.debet)}</b> (${son} kontrakt) → foyda ~+${pul(son * Math.max(0, x.maqsadda))} / max zarar −${pul(son * x.debet)}` : `💵 <b>TIKISH: ${pul(x.debet)}</b> (1 kontrakt) — ⚠️ xavf limitingizdan (${pul(lim)}) yuqori`}
+${x.oyoq} · muddat ${x.muddat.sana} (${x.muddat.kun} kun)${x.haqiqiy ? ' · <i>haqiqiy narx</i>' : ''}
+Max foyda ${x.maxFoyda == null ? 'cheksiz' : pul(x.maxFoyda)} · zararsizlik $${typeof x.be === 'number' ? x.be.toFixed(2) : x.be} · foyda ehtimoli ~${Math.round(x.pop * 100)}%
+<i>${x.sabab.join(', ')}${yanMatn(x.yan)}</i>`);
+    } else {
+      const mq = miqdor(soz, x.px, x.stop, x.maq, kind === 'kripto' ? 6 : 3);
+      q.push(`\n${t.matn}
+<b>${x.s}</b>${x.nom && x.nom !== x.s ? ` · ${x.nom}` : ''} · ishonch ${x.ishonch}/100${x.arzon ? ' · 💎 arzon o\'sish' : ''}
+💵 <b>TIKISH: ${pul(mq.narx)}</b> (${mq.q} ${kind === 'kripto' ? x.s : 'dona'}) → foyda <b>+${pul(mq.foyda)}</b> / zarar −${pul(mq.zarar)}
+Kirish $${narx(x.px)} · Maqsad $${narx(x.maq)} (${foiz(x.px, x.maq)}) · Stop $${narx(x.stop)} (${foiz(x.px, x.stop)})
+<i>${x.sabab.join(', ')}${yanMatn(x.yan)}</i>`);
     }
   }
-  if (!sig) qator.push(`\nHozir ${roySoni(kind)} ta aktivdan birortasida aniq, foydali yurish yo'q — bozor noaniq. Keyinroq 🔄 Yangilash.`);
-  if (xatolar.length) qator.push(`\n<i>Ma'lumot olinmadi: ${xatolar.join(', ')}</i>`);
-  qator.push('\n' + OGOH);
-  return qator.join('\n');
+  if (kind === 'aksiya' && d.arzon && d.arzon.length) {
+    q.push(`\n💎 <b>Arzon o'sish</b> ($2–30, oy va yil davomida o'sgan, S&P indeks a'zolari) — oylar uchun:`);
+    for (const x of d.arzon.slice(0, 5)) {
+      const mq = miqdor(soz, x.px, x.stop, x.maq);
+      q.push(`🟢 <b>BUY ${x.s}</b> $${narx(x.px)} · oy ${foiz(1, 1 + x.oy)} · yil ${foiz(1, 1 + x.yil)} · 💵 <b>${pul(mq.narx)}</b> (${mq.q} dona)`);
+    }
+  }
+  if (!d.items.length) q.push(`\nHozir ${d.jami} ta aktivdan birortasida aniq, foydali yurish yo'q. Keyinroq yangilang.`);
+  q.push('\n' + OGOH + '\n<i>To\'liq ro\'yxat — 📱 Kartalar ko\'rinishida</i>');
+  return q.join('\n');
+}
+
+export function demoMatn(d) {
+  if (!d || !d.stat) return "📒 <b>Demo hisob</b>\nHali boshlanmagan — birinchi «Signal skan»dan keyin $10,000 bilan ochiladi.";
+  const s = d.stat;
+  const q = [`📒 <b>Demo hisob</b> — bot o'z signallari bo'yicha virtual savdo qiladi
+Boshlang'ich ${pul(d.start)} → hozir <b>${pul(s.kapital)}</b> (${s.foyda >= 0 ? '🟢 +' : '🔴 '}${pul(s.foyda).replace('-', '−')}, ${s.foiz >= 0 ? '+' : ''}${s.foiz}%)
+Yopilgan: ${s.yopilgan} · yutgan ${s.yutuq}${s.winrate != null ? ` (${s.winrate}%)` : ''} · ochiq: ${s.ochiq} · naqd ${pul(s.naqd)}`];
+  if (d.ochiq?.length) {
+    q.push('\n<b>Ochiq pozitsiyalar</b>');
+    for (const p of d.ochiq.slice(0, 12)) {
+      const nat = p.tur === 'opsion' ? ((p.hozir ?? p.kirish) - p.kirish) * 100 * p.son : (p.tomon === 'BUY' ? (p.hozir - p.kirish) : (p.kirish - p.hozir)) * p.q;
+      q.push(`${p.tomon === 'BUY' ? '🟢' : '🔴'} ${p.tur === 'opsion' ? `${p.s} ${p.nom} ×${p.son}` : `${p.tomon} ${p.s}`} · ${nat >= 0 ? '+' : '−'}${pul(Math.abs(nat))}`);
+    }
+  }
+  if (d.yopiq?.length) {
+    q.push('\n<b>Oxirgi yopilganlar</b>');
+    for (const x of d.yopiq.slice(0, 8)) q.push(`${x.natija >= 0 ? '✅' : '❌'} ${x.tur === 'opsion' ? `${x.s} ${x.nom || ''}` : `${x.tomon} ${x.s}`} · ${x.natija >= 0 ? '+' : '−'}${pul(Math.abs(x.natija))} (${x.sabab})`);
+  }
+  q.push('\n<i>Virtual pul, komissiyasiz. Signallar sifatini ko\'rish uchun.</i>');
+  return q.join('\n');
 }
 
 export const SIGNAL_URL = 'https://faro-kanal-bot.othermobileapps5.workers.dev/signal';
 export const signalTugma = (joriy) => ({ inline_keyboard: [
   [{ text: '📱 Kartalar ko\'rinishida ochish', web_app: { url: SIGNAL_URL } }],
   [['opsion', '📊 Optionlar'], ['aksiya', '📈 Aksiyalar'], ['kripto', '🪙 Kripto']].map(([k, t]) => ({ text: (k === joriy ? '● ' : '') + t, callback_data: `sg:${k}` })),
-  [{ text: '🔄 Yangilash', callback_data: `sg:${joriy || 'aksiya'}:yangi` }, { text: '💰 Balans', callback_data: 'sg:balans' }],
+  [{ text: (joriy === 'demo' ? '● ' : '') + '📒 Demo hisob', callback_data: 'sg:demo' }, { text: '🔄 Yangilash', callback_data: `sg:${joriy && joriy !== 'demo' ? joriy : 'aksiya'}:yangi` }, { text: '💰 Balans', callback_data: 'sg:balans' }],
 ] });
 
 export const signalMenyu = (soz) => `📈 <b>Tomy signallari</b>
@@ -331,19 +360,18 @@ export async function sozYoz(kv, chat, bal, xavf) {
 }
 
 export async function sahifa(kv, chat, kind, yangi = false) {
+  if (kind === 'demo') return demoMatn(await kv.ol('signal/demo'));
   const soz = await sozOl(kv, chat);
-  const key = `signal/sahifa/${kind}`;
-  let k = yangi ? null : await kv.ol(key);
-  if (!k || Date.now() - k.at > KESH_MIN * 60e3) {
-    k = { at: Date.now(), data: await hisobla(kind) };
-    await kv.yoz(key, k, 3600);
-  }
-  const vaqt = new Date(k.at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-  return sahifaMatn(kind, k.data, soz) + `\n<i>Yangilangan: ${vaqt} (NY)</i>`;
+  const d = await ilovaData(kv, kind, yangi);
+  const vaqt = new Date(d.at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+  return matnItems(kind, d, soz) + `\n<i>Yangilangan: ${vaqt} (NY)</i>`;
 }
 
 // ---------- Mini-ilova (GET /signal, /signal/data) ----------
+const SKAN_SOAT = 14; // «Signal skan» natijasi shu soatgacha yangi hisoblanadi
 export async function ilovaData(kv, kind, yangi = false) {
+  const skan = await kv.ol(`signal/skan/${kind}`);
+  if (skan && Date.now() - skan.at < SKAN_SOAT * 3600e3) return skan;
   const key = `signal/sahifa/${kind}`;
   let k = await kv.ol(key);
   const eski = !k || Date.now() - k.at > KESH_MIN * 60e3 || (yangi && Date.now() - k.at > 5 * 60e3);
