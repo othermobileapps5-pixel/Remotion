@@ -7,17 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          B=https://faro-kanal-bot.othermobileapps5.workers.dev
-          for k in opsion aksiya kripto; do curl -s "$B/signal/data?kind=$k" -o $k.json -w "$k %{http_code} %{size_download}\n"; done
-          curl -s $B/signal/demo -o demo.json -w "demo %{http_code}\n"
-          for k in opsion aksiya kripto demo; do echo "DUMP $k $(base64 -w0 $k.json)"; done
-          python3 - <<'P'
-          import json
-          for k in ['opsion','aksiya','kripto','demo']:
-              try:
-                  d=json.load(open(k+'.json'))
-                  it=d.get('items',[])
-                  print(k,'items',len(it),'keys',sorted(it[0].keys()) if it else None)
-                  if it: print(json.dumps(it[0])[:1500])
-              except Exception as e: print(k,'ERR',e, open(k+'.json').read()[:300])
-          P
+          for s in AAPL MARA NVDA BTC-USD; do
+            curl -s -A "Mozilla/5.0" "https://feeds.finance.yahoo.com/rss/2.0/headline?s=$s&region=US&lang=en-US" -o r.xml -w "$s %{http_code} %{size_download}\n"
+            grep -o "<pubDate>[^<]*" r.xml | head -3; grep -o "<title>[^<]*" r.xml | sed -n 2,3p
+          done
