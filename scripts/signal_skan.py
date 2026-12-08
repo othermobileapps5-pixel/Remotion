@@ -155,8 +155,17 @@ def kripto_shamlar(syms):
 
 
 # ---------- Yangiliklar ----------
-IJOBIY = set('beat beats surge surges soar soars jump jumps rally rallies gain gains record upgrade upgraded buy bullish strong growth profit rise rises higher outperform approval approved partnership raises boost tops wins breakout inflows'.split())
-SALBIY = set('miss misses plunge plunges drop drops fall falls slump crash downgrade downgraded sell bearish weak loss losses lawsuit probe investigation recall cut cuts lower underperform ban fraud hack warning outflows layoffs tumble sinks'.split())
+IJOBIY = set(('beat beats surge surges surged soar soars soared jump jumps jumped rally rallies rallied gain gains gained record upgrade upgrades upgraded '
+               'bullish strong stronger growth profit profitable rise rises rising higher outperform outperforms approval approved approves partnership '
+               'raises raised boost boosts tops topped wins win breakout inflows buyback dividend expands expansion rebound rebounds climbs climb '
+               'upbeat optimistic undervalued accelerates accelerating deal contract award awarded launches milestone exceeds exceeded hike hikes '
+               'buy outperformed momentum').split())
+SALBIY = set(('miss misses missed plunge plunges plunged drop drops dropped fall falls falling fell slump slumps slumped crash crashes '
+               'downgrade downgrades downgraded sell selloff sold bearish weak weaker weakness loss losses lawsuit lawsuits sued probe investigation '
+               'subpoena recall lower lowers lowered underperform underperforms ban banned fraud hack hacked warning warns warned outflows layoffs '
+               'tumble tumbles tumbled sink sinks sank slide slides slid decline declines declined bankruptcy default delisting halt halted '
+               'delay delayed concern concerns fears plummet plummets slashes slashed disappoints disappointing scandal resigns overvalued').split())
+INKOR = {'not', 'no', 'never', 'without', 'despite'}
 
 
 def yangiliklar(sym):
@@ -165,6 +174,7 @@ def yangiliklar(sym):
     except Exception:
         return {'ball': 0, 'soni': 0, 'misol': None}
     jami, n, eng, eb = 0.0, 0, None, 0.0
+    sar = []
     for m in re.finditer(r'<item>([\s\S]*?)</item>', xml):
         t = re.search(r'<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?</title>', m.group(1))
         d = re.search(r'<pubDate>([\s\S]*?)</pubDate>', m.group(1))
@@ -176,14 +186,21 @@ def yangiliklar(sym):
         except Exception:
             pass
         soz = re.findall(r'[a-z]+', t.group(1).lower())
-        p, q = sum(w in IJOBIY for w in soz), sum(w in SALBIY for w in soz)
+        p = q = 0
+        for j, w in enumerate(soz):
+            ishora = 1 if w in IJOBIY else -1 if w in SALBIY else 0
+            if ishora and INKOR & set(soz[max(0, j - 2):j]):
+                ishora = -ishora  # «not under investigation» — teskari
+            p, q = p + (ishora > 0), q + (ishora < 0)
         if not p and not q:
             continue
         b = (p - q) / (p + q)
         jami, n = jami + b, n + 1
         if abs(b) > abs(eb):
             eb, eng = b, t.group(1).strip()
-    return {'ball': round(jami / n, 2) if n else 0, 'soni': n, 'misol': eng}
+        sar.append((b, t.group(1).strip()[:140]))
+    sar.sort(key=lambda z: -abs(z[0]))
+    return {'ball': round(jami / n, 2) if n else 0, 'soni': n, 'misol': eng, 'sar': [[t, 1 if b > 0 else -1 if b < 0 else 0] for b, t in sar[:2]]}
 
 
 # ---------- Indikatorlar (bot/signal.js bilan bir xil) ----------
@@ -263,15 +280,15 @@ def tahlil(shamlar, kind, nomlar, indeks=None):
                      and dollar >= 3e6 and (indeks or {}).get(s) in ('S&P 400', 'S&P 600', 'S&P 500', 'Nasdaq-100'))
         rows.append({'s': s, 'nom': nomlar.get(s, s), 'px': float(c[-1]), 'atr': float(atr(d)), 'tex': tex, 'hv': hv, 'rank': rank,
                      'oy': float(oy), 'yil': float(yil), 'arzon': arzon, 'dollar': dollar, 'yan': {'ball': 0, 'soni': 0, 'misol': None}})
-    # Yangiliklar — texnik jihatdan eng kuchli 40 tasiga (+ arzonlarning eng kuchlilari)
-    top = sorted(rows, key=lambda x: -abs(x['tex']['ball']))[:40] + [x for x in sorted(rows, key=lambda x: -x['tex']['ball']) if x['arzon']][:15]
-    seen = set()
-    for x in top:
-        if x['s'] in seen:
-            continue
-        seen.add(x['s'])
-        x['yan'] = yangiliklar(f"{x['s']}-USD" if kind == 'kripto' else x['s'])
-        time.sleep(0.15)
+    # Yangiliklar — signal bo'lishi mumkin bo'lgan BARCHA nomzodlarga (yangilik ±20 ball qo'shadi, ishonch 68 uchun |ball| ≥ 36 kerak)
+    nomz = [x for x in rows if abs(x['tex']['ball']) * 0.8 >= 16 and 3 * x['atr'] / x['px'] >= MIN_POT[kind]]
+    top = sorted(nomz, key=lambda x: -abs(x['tex']['ball']))[:300] + [x for x in sorted(rows, key=lambda x: -x['tex']['ball']) if x['arzon']][:15]
+    tanlov = list({x['s']: x for x in top}.values())
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(8) as ex:
+        for x, y in zip(tanlov, ex.map(lambda x: yangiliklar(f"{x['s']}-USD" if kind == 'kripto' else x['s']), tanlov)):
+            x['yan'] = y
+    log(f"{kind}: yangilik tekshirildi {len(tanlov)}, sarlavhali {sum(1 for x in tanlov if x['yan']['soni'])}")
     for x in rows:
         x['ball'], x['tomon'], x['ishonch'] = birlashtir(x['tex'], x['yan'])
     return rows

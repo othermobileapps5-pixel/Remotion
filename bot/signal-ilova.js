@@ -181,6 +181,7 @@ function negaOch(x) {
     : x.uzoq ? 'BUY — oylab ushlash uchun' : x.tomon === 'BUY' ? 'BUY ↑ — narx oshishi kutilmoqda' : 'SELL ↓ — narx tushishi kutilmoqda';
   (x.sabab || []).forEach((s) => li.push(['📊', s]));
   if (x.yan && x.yan.soni) li.push(['📰', 'Yangiliklar ' + (x.yan.ball > 0.15 ? 'ijobiy' : x.yan.ball < -0.15 ? 'salbiy' : 'aralash') + ' (' + x.yan.soni + ' ta sarlavha)']);
+  ((x.yan && x.yan.sar) || []).forEach((z) => li.push([z[1] > 0 ? '🟢' : z[1] < 0 ? '🔴' : '⚪', '«' + z[0] + '»']));
   if (x.arzon) li.push(['📅', '1 oyda ' + (x.oy >= 0 ? '+' : '') + (x.oy * 100).toFixed(1) + '%, 1 yilda ' + (x.yil >= 0 ? '+' : '') + (x.yil * 100).toFixed(0) + '%']);
   if (x.sektor) li.push(['🏭', 'Sektor: ' + sekNom(x.sektor)]);
   if (o) {
