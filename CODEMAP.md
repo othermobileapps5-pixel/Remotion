@@ -1,4 +1,4 @@
-# CODEMAP — remotion
+# CODEMAP — Remotion
 
 > Avtomatik yasaladi (`scripts/codemap.py`). Qo'lda tahrirlamang.
 > Claude: kodni o'qishdan oldin shu faylga qarang — kerakli faylni toping, keyin faqat o'shani o'qing.
