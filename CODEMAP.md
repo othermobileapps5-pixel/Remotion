@@ -1,4 +1,4 @@
-# CODEMAP — remotion
+# CODEMAP — Remotion
 
 > Avtomatik yasaladi (`scripts/codemap.py`). Qo'lda tahrirlamang.
 > Claude: kodni o'qishdan oldin shu faylga qarang — kerakli faylni toping, keyin faqat o'shani o'qing.
@@ -15,7 +15,7 @@
 | `.claude/skills/yt-script` | 4 | 130 |
 | `.claude/skills/yt-viral` | 3 | 75 |
 | `blender` | 3 | 637 |
-| `bot` | 8 | 2232 |
+| `bot` | 9 | 2319 |
 | `cloudflare/remotion-runner/src` | 1 | 101 |
 | `scripts` | 34 | 4345 |
 | `src` | 6 | 292 |
@@ -84,6 +84,7 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 - `universal.py` (74) — Universal Blender generator — parametrlar GitHub Actions inputlaridan keladi. Bir marta yoziladi; keyingi videolar uchun yangi .py fayl kera… · pose
 
 ### bot/
+- `demo-tekshir.js` (87) — ⚡ Demo hisobni tez tekshirish (mini-ilova «Orderlarni tekshir»): faqat ochiq pozitsiyalar narxi, stop/maqsad, foyda/zarar. scripts/signal_sk… · demoTekshir
 - `qor.js` (437) — ❄️ AQSh qor xaritasi — bot serverida (GET /qor). Ma'lumot: NOAA ArcGIS `export` rasmlari (CORS shart emas). - Hozir: qor qalinligi — NOHRSC … · QOR_HTML
 - `signal-ilova.js` (340) — 📈 Tomy signallari — Telegram mini-ilova (GET /signal). Ma'lumot: GET /signal/data?kind=opsion|aksiya|kripto (bot/signal.js). Faqat signal ko… · SIGNAL_HTML
 - `signal.js` (309) — 📈 Signallar (Tomy) — Optionlar, Aksiyalar, Kripto. Tekin, kalitsiz manbalar: aksiya shamlari — Yahoo chart (zaxira: Stooq CSV), kripto — Coi… · AKSIYALAR, KRIPTO, OPSION, yahooParse, stooqParse, coinbaseParse, rssSarlavhalar, kayfiyat, ema, rsi, atr, volatillik, +14
@@ -187,4 +188,4 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 
 ## Eng ko'p import qilinadigan modullar
 
-`types` ×11, `fonts` ×10, `kit` ×7, `util` ×6, `timeline.json` ×4, `Spacecraft` ×3, `gemini-omni.mjs` ×2, `HomePilotAd` ×2, `whip-timeline.json` ×2, `qor.js` ×1, `yollar.js` ×1, `signal.js` ×1, `signal-ilova.js` ×1, `demo-tekshir.js` ×1, `ScriptVideo` ×1
+`types` ×11, `fonts` ×10, `kit` ×7, `util` ×6, `timeline.json` ×4, `Spacecraft` ×3, `signal.js` ×2, `gemini-omni.mjs` ×2, `HomePilotAd` ×2, `whip-timeline.json` ×2, `qor.js` ×1, `yollar.js` ×1, `signal-ilova.js` ×1, `demo-tekshir.js` ×1, `ScriptVideo` ×1
