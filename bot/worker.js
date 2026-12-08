@@ -1062,7 +1062,7 @@ export default {
       const r = await fetch('https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer/export' + new URL(req.url).search, { cf: { cacheTtl: 900, cacheEverything: true } });
       return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/png', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=900' } });
     }
-    if (req.method === 'GET' && new URL(req.url).pathname === '/signal') return new Response(SIGNAL_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+    if (req.method === 'GET' && new URL(req.url).pathname === '/signal') return new Response(SIGNAL_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' } });
     if (req.method === 'POST' && new URL(req.url).pathname === '/signal/yukla') { // «Signal skan» workflow natijasi
       if (!env.RASM_KALIT || req.headers.get('X-Rasm-Kalit') !== env.RASM_KALIT) return new Response('no', { status: 403 });
       const p = await req.json();
