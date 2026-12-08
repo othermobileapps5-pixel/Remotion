@@ -48,21 +48,11 @@ const oxirgiOl = (env, chat) => kvOl(env, `oxirgi/${chat}`);
 const oxirgiYoz = (env, chat, v) => kvYoz(env, `oxirgi/${chat}`, v, 30 * 86400);
 // 📈 Tomy signallari (bot/signal.js): optionlar, aksiyalar, kripto
 const sgKv = (env) => ({ ol: (k) => kvOl(env, k), yoz: (k, v, ttl) => kvYoz(env, k, v, ttl) });
-async function signallar(env, chat, kind) {
-  const kv = sgKv(env);
-  if (!kind) return say(env, chat, SG.signalMenyu(await SG.sozOl(kv, chat)), { reply_markup: SG.signalTugma(null) });
-  const r = await say(env, chat, '⏳ Tahlil qilinmoqda (narxlar va yangiliklar)…');
-  const text = await SG.sahifa(kv, chat, kind).catch((e) => `Xato: ${esc(e.message)}`);
-  return TG(env, 'editMessageText', { chat_id: chat, message_id: r.result.message_id, text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: SG.signalTugma(kind) });
+async function signallar(env, chat) { // faqat mini-ilova tugmasi (matnli sahifalar olib tashlangan)
+  return say(env, chat, SG.signalMenyu(), { reply_markup: SG.signalTugma() });
 }
-async function signalBos(env, cb, kind, yangi) {
-  const chat = cb.message.chat.id, kv = sgKv(env);
-  const tahrir = (text, kb) => TG(env, 'editMessageText', { chat_id: chat, message_id: cb.message.message_id, text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: kb });
-  if (kind === 'menyu') return tahrir(SG.signalMenyu(await SG.sozOl(kv, chat)), SG.signalTugma(null));
-  if (kind === 'balans') return tahrir(SG.BALANS_YORDAM, SG.signalTugma(null));
-  await tahrir('⏳ Tahlil qilinmoqda (narxlar va yangiliklar)…', SG.signalTugma(kind));
-  const text = await SG.sahifa(kv, chat, kind, yangi === 'yangi').catch((e) => `Xato: ${esc(e.message)}`);
-  return tahrir(text, SG.signalTugma(kind));
+async function signalBos(env, cb) { // eski tugmalar ham faqat mini-ilovaga olib boradi
+  return TG(env, 'editMessageText', { chat_id: cb.message.chat.id, message_id: cb.message.message_id, text: SG.signalMenyu(), parse_mode: 'HTML', reply_markup: SG.signalTugma() });
 }
 const SIGNAL_TUR = (t) => (/demo/i.test(t) ? 'demo' : /opsion|option/i.test(t) ? 'opsion' : /kripto|crypto|bitcoin|btc/i.test(t) ? 'kripto' : /aksiya|stock/i.test(t) ? 'aksiya' : null);
 const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
