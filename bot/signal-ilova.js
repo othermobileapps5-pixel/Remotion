@@ -63,6 +63,9 @@ nav svg{width:22px;height:22px}
 .chips{display:flex;gap:8px}
 .chip{flex:1;min-height:42px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mute);font:700 14px Inter,sans-serif}
 .chip.on{background:var(--g);border-color:var(--g);color:#06210a}
+.sek{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}.sek::-webkit-scrollbar{display:none}
+.sek button{flex:none;min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mute);font:600 13px Inter,sans-serif;padding:0 12px;white-space:nowrap}
+.sek button.on{background:#1d6fb8;border-color:#1d6fb8;color:#fff}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{border-radius:16px;padding:12px;color:#fff}
 .tile .tl{font-size:12px;font-weight:700;opacity:.9}.tile .tv{font-size:24px;font-weight:800;line-height:1.2}
@@ -106,7 +109,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offs
 {
 const tg = window.Telegram && Telegram.WebApp; if (tg) { tg.ready(); tg.expand(); }
 const NOM = { opsion: 'Optionlar', aksiya: 'Aksiyalar', kripto: 'Kripto', demo: 'Demo hisob' };
-let bolim = 'sig';
+let bolim = 'sig', sektor = '';
+const SEK = { 'Information Technology': 'Texnologiya', Technology: 'Texnologiya', 'Health Care': 'Sog\\'liq', Financials: 'Moliya', Financial: 'Moliya',
+  'Consumer Discretionary': 'Iste\\'mol', 'Consumer Staples': 'Kundalik tovar', Industrials: 'Sanoat', Energy: 'Energetika', Materials: 'Xomashyo',
+  'Basic Materials': 'Xomashyo', 'Real Estate': 'Ko\\'chmas mulk', Utilities: 'Kommunal', 'Communication Services': 'Aloqa va media', Telecommunications: 'Aloqa va media' };
+const sekNom = (x) => (x ? SEK[x] || x : '');
 const RANG = { BTC: '#f7931a', ETH: '#627eea', SOL: '#14f195', XRP: '#9aa0aa', DOGE: '#c2a633', ADA: '#3b6fe0', AVAX: '#e84142', LINK: '#2a5ada' };
 let kind = 'aksiya', soz = { bal: 1000, xavf: 1 };
 try { const s = JSON.parse(localStorage.getItem('tomy-signal') || 'null'); if (s && s.bal > 0) soz = s; } catch (e) {}
@@ -196,14 +203,19 @@ function chiz() {
   $('subt').textContent = ' ta tekshirildi · faqat aniq yurishlilari';
   const L = $('list');
   const arz = kind === 'aksiya' && bolim === 'arzon';
-  const items = arz ? (d.arzon || []) : d.items;
-  const chips = kind === 'aksiya' && d.arzon ? '<div class="chips" role="tablist"><button class="chip' + (arz ? '' : ' on') + '" data-b="sig">Signallar (' + d.items.length + ')</button><button class="chip' + (arz ? ' on' : '') + '" data-b="arzon">💎 Arzon o\\'sish (' + d.arzon.length + ')</button></div>' : '';
+  const hamma = arz ? (d.arzon || []) : d.items;
+  const sanoq = {}; if (kind === 'aksiya') hamma.forEach((x) => { const n = sekNom(x.sektor); if (n) sanoq[n] = (sanoq[n] || 0) + 1; });
+  const sekList = Object.keys(sanoq).sort((a, b) => sanoq[b] - sanoq[a]);
+  if (sektor && !sanoq[sektor]) sektor = '';
+  const items = sektor ? hamma.filter((x) => sekNom(x.sektor) === sektor) : hamma;
+  const sekRow = sekList.length ? '<div class="sek" role="tablist" aria-label="Sektorlar"><button data-s=""' + (sektor ? '' : ' class="on"') + '>Hammasi (' + hamma.length + ')</button>' + sekList.map((n) => '<button data-s="' + esc(n) + '"' + (n === sektor ? ' class="on"' : '') + '>' + esc(n) + ' (' + sanoq[n] + ')</button>').join('') + '</div>' : '';
+  const chips = (kind === 'aksiya' && d.arzon ? '<div class="chips" role="tablist"><button class="chip' + (arz ? '' : ' on') + '" data-b="sig">Signallar (' + d.items.length + ')</button><button class="chip' + (arz ? ' on' : '') + '" data-b="arzon">💎 Arzon o\\'sish (' + d.arzon.length + ')</button></div>' : '') + sekRow;
   if (arz && !items.length) { L.innerHTML = chips + '<div class="c" style="text-align:center"><b>Hozir mos arzon aksiya yo\\'q</b></div>'; }
   else if (arz) { L.innerHTML = chips + '<p class="note">$2–30 oralig\\'idagi, oylik va yillik o\\'sishda, 200 kunlik o\\'rtachadan yuqori, indeksdagi (S&amp;P 400/600/500) aksiyalar — oylab ushlash uchun.</p>' + items.map((x) => oddiyKarta(x, false)).join(''); }
-  else if (!d.items.length) { L.innerHTML = '<div class="c" style="text-align:center"><b>Hozir aniq signal yo\\'q</b><div class="m" style="margin-top:6px">Tekshirilgan aktivlarning birortasida aniq, foydali yurish yo\\'q. Keyinroq yangilang.</div></div>'; }
-  else L.innerHTML = chips + d.items.map((x) => kind === 'opsion' ? opsionKarta(x) : oddiyKarta(x, kind === 'kripto')).join('');
-  if (!items.length && !arz && chips) L.insertAdjacentHTML('afterbegin', chips);
-  L.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => { bolim = b.dataset.b; chiz(); window.scrollTo(0, 0); }));
+  else if (!items.length) { L.innerHTML = chips + '<div class="c" style="text-align:center"><b>Hozir aniq signal yo\\'q</b><div class="m" style="margin-top:6px">Tekshirilgan aktivlarning birortasida aniq, foydali yurish yo\\'q. Keyinroq yangilang.</div></div>'; }
+  else L.innerHTML = chips + items.map((x) => kind === 'opsion' ? opsionKarta(x) : oddiyKarta(x, kind === 'kripto')).join('');
+  L.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => { bolim = b.dataset.b; sektor = ''; chiz(); window.scrollTo(0, 0); }));
+  L.querySelectorAll('.sek button').forEach((b) => b.addEventListener('click', () => { sektor = b.dataset.s; chiz(); }));
   if (d.xato && d.xato.length) L.insertAdjacentHTML('beforeend', '<p class="note">Ma\\'lumot olinmadi: ' + esc(d.xato.join(', ')) + '</p>');
   if (kind === 'opsion') L.insertAdjacentHTML('beforeend', '<p class="note">' + (d.skan ? 'Premiumlar opsion zanjiridagi o\\'rta narx (bid/ask) — brokerda biroz farq qilishi mumkin.' : 'Premiumlar taxminiy (Black-Scholes) — brokerdagi narx farq qiladi.') + '</p>');
   L.insertAdjacentHTML('beforeend', '<p class="note">⚠️ Moliyaviy maslahat emas: indikator va yangiliklar bo\\'yicha taxminiy hisob. Savdo qilinmaydi — faqat signal. Qaror va xavf o\\'zingizda.</p>');
