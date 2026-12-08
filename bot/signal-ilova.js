@@ -241,8 +241,9 @@ function chizDemo(d) {
   $('subt').textContent = ' ta savdo · $10,000 dan boshlangan';
   if (!d.stat) { L.innerHTML = '<div class="c" style="text-align:center"><b>Demo hisob hali boshlanmagan</b><div class="m" style="margin-top:6px">Birinchi skan o\\'tgach (ish kunlari kuniga bir necha marta) Tomy o\\'z signallari bo\\'yicha $10,000 lik demo hisobda pozitsiya ochadi. Shu yerda natijasini ko\\'rasiz.</div></div>'; return; }
   const s = d.stat;
+  const tez = d.tez ? '<div class="m" style="font-size:12px;text-align:center">Narxlar tekshirildi: ' + new Date(d.tez.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + (d.tez.xato ? ' · ' + d.tez.xato + ' tasining narxi olinmadi' : '') + '</div>' : '';
   const tile = (n, v, bg, ink) => '<div class="tile" style="background:' + bg + ';color:' + (ink || '#fff') + '"><div class="tl">' + n + '</div><div class="tv">' + v + '</div></div>';
-  let h = '<div class="tiles">' + tile('Kapital', pul(s.kapital), '#2a2d34') +
+  let h = '<div class="chips"><button class="chip on" id="tezBtn">⚡ Orderlarni tekshir</button><button class="chip" id="skanBtn">🔍 To\\'liq skan</button></div>' + tez + '<div class="tiles">' + tile('Kapital', pul(s.kapital), '#2a2d34') +
     tile('Foyda', (s.foyda >= 0 ? '+' : '−') + pul(Math.abs(s.foyda)) + ' <span style="font-size:15px">(' + (s.foiz >= 0 ? '+' : '') + s.foiz.toFixed(1) + '%)</span>', s.foyda >= 0 ? '#1f8f3a' : '#c23b34') +
     tile('Yutuq foizi', s.yopilgan ? Math.round(s.winrate) + '%' : '—', '#1d6fb8') +
     tile('Yopilgan / ochiq', s.yopilgan + ' / ' + s.ochiq, '#7a4fd6') + '</div>';
@@ -253,6 +254,7 @@ function chizDemo(d) {
   h += '<p class="note">Bu demo (qog\\'ozdagi) hisob: haqiqiy pul yo\\'q, savdo brokerda qilinmaydi. Qoidalar: aksiya/kripto — har savdoda kapitalning 1% xavfi (ko\\'pi bilan 10% pozitsiya), stop yoki maqsadda yopiladi, 25 kundan keyin vaqt bo\\'yicha; opsion — 3% kapital, +100% foyda yoki −50% zarar yoki muddatga 5 kun qolganda yopiladi. Komissiya hisobga olinmagan.</p>';
   h += '<p class="note">⚠️ Moliyaviy maslahat emas. O\\'tgan natija kelajakni kafolatlamaydi.</p>';
   L.innerHTML = h;
+  $('tezBtn').onclick = tezTekshir; $('skanBtn').onclick = toliqSkan;
 }
 async function yukla(yangi) {
   $('title').textContent = NOM[kind];
@@ -278,7 +280,25 @@ async function yukla(yangi) {
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { kind = b.dataset.k; try { localStorage.setItem('tomy-signal-tab', kind); } catch (e) {} yukla(false); }));
 let kuzat = null;
 function xabar(t) { let el = $('toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:7;background:#1f2329;border:1px solid #2a2d34;border-radius:12px;padding:10px 12px;font-size:13.5px;text-align:center'; document.body.appendChild(el); } el.textContent = t; el.hidden = !t; }
-async function yangilaBos() {
+async function tezTekshir() {
+  const b = $('tezBtn');
+  if (!(tg && tg.initData)) { yukla(false); return; }
+  if (b) { b.disabled = true; b.textContent = 'Tekshirilmoqda…'; }
+  try {
+    const r = await fetch('/signal/tekshir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tg.initData }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.xato || r.status);
+    j.demo.kind = 'demo'; oxirgi = j.demo;
+    if (kind === 'demo') chiz();
+    xabar('Orderlar tekshirildi ✓'); setTimeout(() => xabar(''), 3000);
+  } catch (e) {
+    const c = $('tezBtn'); if (c) { c.disabled = false; c.textContent = '⚡ Orderlarni tekshir'; }
+    xabar('Tekshirib bo\\'lmadi: ' + e.message); setTimeout(() => xabar(''), 5000);
+  }
+}
+const toliqSkan = () => yangilaBos(true);
+async function yangilaBos(toliq) {
+  if (kind === 'demo' && toliq !== true) return tezTekshir();
   const b = $('yangila');
   if (!(tg && tg.initData)) { yukla(true); return; }
   b.disabled = true; b.textContent = 'Yuborilmoqda…';
