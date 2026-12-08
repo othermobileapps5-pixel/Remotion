@@ -278,6 +278,7 @@ export async function sozYoz(kv, chat, bal, xavf) {
   return { ...s, ozi: true };
 }
 
+const SKAN_SOAT = 14; // «Signal skan» natijasi shu soatgacha yangi hisoblanadi
 export async function ilovaData(kv, kind, yangi = false) {
   const skan = await kv.ol(`signal/skan/${kind}`);
   if (skan && Date.now() - skan.at < SKAN_SOAT * 3600e3) return skan;

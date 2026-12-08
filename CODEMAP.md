@@ -1,4 +1,4 @@
-# CODEMAP — Remotion
+# CODEMAP — remotion
 
 > Avtomatik yasaladi (`scripts/codemap.py`). Qo'lda tahrirlamang.
 > Claude: kodni o'qishdan oldin shu faylga qarang — kerakli faylni toping, keyin faqat o'shani o'qing.
@@ -15,7 +15,7 @@
 | `.claude/skills/yt-script` | 4 | 130 |
 | `.claude/skills/yt-viral` | 3 | 75 |
 | `blender` | 3 | 637 |
-| `bot` | 8 | 2141 |
+| `bot` | 8 | 2147 |
 | `cloudflare/remotion-runner/src` | 1 | 101 |
 | `scripts` | 34 | 4345 |
 | `src` | 6 | 292 |
@@ -85,8 +85,8 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 
 ### bot/
 - `qor.js` (437) — ❄️ AQSh qor xaritasi — bot serverida (GET /qor). Ma'lumot: NOAA ArcGIS `export` rasmlari (CORS shart emas). - Hozir: qor qalinligi — NOHRSC … · QOR_HTML
-- `signal-ilova.js` (288) — 📈 Tomy signallari — Telegram mini-ilova (GET /signal). Ma'lumot: GET /signal/data?kind=opsion|aksiya|kripto (bot/signal.js). Faqat signal ko… · SIGNAL_HTML
-- `signal.js` (308) — 📈 Signallar (Tomy) — Optionlar, Aksiyalar, Kripto. Tekin, kalitsiz manbalar: aksiya shamlari — Yahoo chart (zaxira: Stooq CSV), kripto — Coi… · AKSIYALAR, KRIPTO, OPSION, yahooParse, stooqParse, coinbaseParse, rssSarlavhalar, kayfiyat, ema, rsi, atr, volatillik, +14
+- `signal-ilova.js` (293) — 📈 Tomy signallari — Telegram mini-ilova (GET /signal). Ma'lumot: GET /signal/data?kind=opsion|aksiya|kripto (bot/signal.js). Faqat signal ko… · SIGNAL_HTML
+- `signal.js` (309) — 📈 Signallar (Tomy) — Optionlar, Aksiyalar, Kripto. Tekin, kalitsiz manbalar: aksiya shamlari — Yahoo chart (zaxira: Stooq CSV), kripto — Coi… · AKSIYALAR, KRIPTO, OPSION, yahooParse, stooqParse, coinbaseParse, rssSarlavhalar, kayfiyat, ema, rsi, atr, volatillik, +14
 - `worker.js` (1105) · default
 - `yollar.js` (3) — AQSh interstate yo'llari (Natural Earth 10m, public domain) — scripts/yollar.py bilan yasalgan · YOLLAR
 
