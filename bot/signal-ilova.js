@@ -40,13 +40,13 @@ main{padding:12px 12px calc(96px + env(safe-area-inset-bottom));display:flex;fle
 .chart svg{width:100%;height:130px;display:block}
 .foot{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}
 .why{color:var(--mute);font-size:12.5px;margin-top:8px}
-.tik{margin-top:12px;display:flex;align-items:center;gap:12px;background:linear-gradient(0deg,rgba(63,191,79,.14),rgba(63,191,79,.14)),#15171b;border:1.5px solid var(--g);border-radius:14px;padding:10px 12px}
+.tik{margin-top:0;display:flex;flex-direction:column;justify-content:center;min-height:56px;background:linear-gradient(0deg,rgba(63,191,79,.14),rgba(63,191,79,.14)),#15171b;border:1.5px solid var(--g);border-radius:12px;padding:7px 10px}
 .tik.warn{border-color:var(--o);background:rgba(242,154,56,.12)}
-.tik .tl{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--g)}
+.tik .tl{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--g)}
 .tik.warn .tl{color:var(--o)}
-.tik .tv{font-size:28px;font-weight:800;line-height:1.1;white-space:nowrap}
-.tik .tq{color:var(--mute);font-size:13px}
-.tik .tr{margin-left:auto;text-align:right;font-size:13px;font-weight:700;line-height:1.5;white-space:nowrap}
+.tik .tv{font-size:17px;font-weight:800;line-height:1.1;white-space:nowrap}
+.tik .tq{color:var(--mute);font-size:11.5px;line-height:1.25}
+.tik .tr{font-size:11.5px;font-weight:700;line-height:1.25;white-space:nowrap}
 .stake{margin-top:10px;background:rgba(63,191,79,.1);border:1px solid rgba(63,191,79,.35);border-radius:12px;padding:9px 11px;font-size:13.5px}
 .stake.warn{background:rgba(242,154,56,.1);border-color:rgba(242,154,56,.4)}
 .conf{height:5px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}.conf b{display:block;height:100%;background:var(--g)}
@@ -54,9 +54,10 @@ nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:re
 nav button{background:none;border:0;color:var(--mute);font:600 12px Inter,sans-serif;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 nav button.on{color:var(--g)}
 nav svg{width:22px;height:22px}
-.badge{display:flex;align-items:center;gap:10px;margin-top:10px;border-radius:12px;padding:8px 12px;color:#fff}
-.badge b{font-size:20px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
-.badge span{font-size:13px;font-weight:600;opacity:.95}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.badge{border-radius:12px;padding:7px 10px;color:#fff;display:flex;flex-direction:column;justify-content:center;min-height:56px}
+.badge b{font-size:16px;font-weight:800;white-space:nowrap}
+.badge span{font-size:11.5px;font-weight:600;line-height:1.25}
 .badge.buy{background:#1f8f3a}.badge.sell{background:#c23b34}.badge.vol{background:#7a4fd6}.badge.uzoq{background:#1d6fb8}
 .nm{color:var(--mute);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chips{display:flex;gap:8px}
@@ -127,14 +128,14 @@ function miqdor(kirish, stop, maq, kripto) {
 function yanMatn(y) { return y && y.soni ? '; yangiliklar ' + (y.ball > 0.15 ? 'ijobiy' : y.ball < -0.15 ? 'salbiy' : 'aralash') + ' (' + y.soni + ')' : ''; }
 
 function badge(x, opsion) {
-  if (x.uzoq) return '<div class="badge uzoq"><b>💎 BUY · uzoq</b><span>Sotib olib, oylab ushlang</span></div>';
+  if (x.uzoq) return '<div class="badge uzoq"><b>💎 BUY ↑</b><span>Oylab ushlash</span></div>';
   if (opsion) {
-    if (x.tomon === 'BUY') return '<div class="badge buy"><b>CALL ↑</b><span>Narx OSHISHIGA tikish</span></div>';
-    if (x.tomon === 'SELL') return '<div class="badge sell"><b>PUT ↓</b><span>Narx TUSHISHIGA tikish</span></div>';
-    return '<div class="badge vol"><b>STRADDLE ↕</b><span>Katta yurishga (qaysi tomonga bo\\'lsa ham)</span></div>';
+    if (x.tomon === 'BUY') return '<div class="badge buy"><b>CALL ↑</b><span>Narx oshishiga</span></div>';
+    if (x.tomon === 'SELL') return '<div class="badge sell"><b>PUT ↓</b><span>Narx tushishiga</span></div>';
+    return '<div class="badge vol"><b>STRADDLE ↕</b><span>Katta yurishga</span></div>';
   }
-  return x.tomon === 'BUY' ? '<div class="badge buy"><b>BUY ↑</b><span>Sotib oling — narx oshishi kutiladi</span></div>'
-    : '<div class="badge sell"><b>SELL ↓</b><span>Soting / short — narx tushishi kutiladi</span></div>';
+  return x.tomon === 'BUY' ? '<div class="badge buy"><b>BUY ↑</b><span>Sotib oling</span></div>'
+    : '<div class="badge sell"><b>SELL ↓</b><span>Soting / short</span></div>';
 }
 
 function grafik(pts, px, be) {
@@ -161,9 +162,9 @@ function opsionKarta(x) {
   const be = typeof x.be === 'number' ? '$' + x.be.toFixed(2) : '$' + x.be;
   return '<article class="c"><div class="h"><div class="ic" style="background:#9b6cf2;color:#fff" aria-hidden="true">' +
     '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2"><path d="M3 4v16h18"/><path d="M6 15l4-5 3 3 6-7"/></svg></div>' +
-    '<div class="t">' + esc(x.s) + ' <small style="color:#9b6cf2">· ' + esc(x.nom) + '</small>' + (x.nom_k ? '<div class="nm">' + esc(x.nom_k) + '</div>' : '') + '</div></div>' + badge(x, true) +
-    (son ? '<div class="tik"><div><div class="tl">TIKISH</div><div class="tv">' + pul(son * x.debet) + '</div><div class="tq">' + son + ' kontrakt</div></div><div class="tr"><span class="g">+' + pul(son * Math.max(0, x.maqsadda)) + '</span><br><span class="r">−' + pul(son * x.debet) + '</span></div></div>'
-      : '<div class="tik warn"><div><div class="tl">TIKISH</div><div class="tv">' + pul(x.debet) + '</div><div class="tq">1 kontrakt — xavf limitingizdan (' + pul(lim) + ') yuqori</div></div></div>') +
+    '<div class="t">' + esc(x.s) + ' <small style="color:#9b6cf2">· ' + esc(x.nom) + '</small>' + (x.nom_k ? '<div class="nm">' + esc(x.nom_k) + '</div>' : '') + '</div></div><div class="duo">' + badge(x, true) +
+    (son ? '<div class="tik"><div class="tl">TIKISH</div><div class="tv">' + pul(son * x.debet) + '</div><div class="tr"><span class="m">' + son + ' kontrakt</span> <span class="g">+' + pul(son * Math.max(0, x.maqsadda)) + '</span></div></div></div>'
+      : '<div class="tik warn"><div class="tl">TIKISH</div><div class="tv">' + pul(x.debet) + '</div><div class="tq">1 kontrakt · limitdan (' + pul(lim) + ') yuqori</div></div></div>') +
     '<div class="chart">' + grafik(x.grafik, x.px, x.be) + '<div><div class="lbl g">Max foyda</div><div class="big g">' + (x.maxFoyda == null ? 'Cheksiz' : pul(x.maxFoyda)) + '</div>' +
     '<div class="lbl r" style="margin-top:8px">Max zarar</div><div class="big r">' + pul(x.debet) + '</div></div></div>' +
     '<div class="foot"><div><div class="m">Strategiya</div><b>' + esc(x.oyoq) + '</b></div><div><div class="m">Muddat</div><b>' + esc(x.muddat.sana) + ' (' + x.muddat.kun + ' kun)</b></div>' +
@@ -177,9 +178,9 @@ function oddiyKarta(x, kripto) {
   const rang = kripto ? (RANG[x.s] || '#f29a38') : (buy ? '#3fbf4f' : '#e5534b');
   return '<article class="c"><div class="h"><div class="ic" style="background:' + rang + ';color:#0b0c0f;font-size:' + (x.s.length > 3 ? 10 : 13) + 'px">' + esc(x.s.slice(0, 5)) + '</div>' +
     '<div class="t">' + esc(x.s) + (x.nom && x.nom !== x.s ? '<div class="nm">' + esc(x.nom) + '</div>' : '') + '</div>' +
-    '<span style="font-size:24px" class="' + (buy ? 'g' : 'r') + '" aria-hidden="true">' + (buy ? '↑' : '↓') + '</span></div>' + badge(x, false) +
+    '<span style="font-size:24px" class="' + (buy ? 'g' : 'r') + '" aria-hidden="true">' + (buy ? '↑' : '↓') + '</span></div><div class="duo">' + badge(x, false) +
+    '<div class="tik"><div class="tl">TIKISH</div><div class="tv">' + pul(q.narx) + '</div><div class="tr"><span class="m">' + q.q + ' ' + (kripto ? esc(x.s) : 'dona') + '</span> <span class="g">+' + pul(q.foyda) + '</span></div></div></div>' +
     (x.arzon ? '<div class="row" style="margin-top:8px"><div><span class="m">1 oyda</span> <b class="' + (x.oy >= 0 ? 'g' : 'r') + '">' + (x.oy >= 0 ? '+' : '') + (x.oy * 100).toFixed(1) + '%</b></div><div><span class="m">1 yilda</span> <b class="' + (x.yil >= 0 ? 'g' : 'r') + '">' + (x.yil >= 0 ? '+' : '') + (x.yil * 100).toFixed(0) + '%</b></div></div>' : '') +
-    '<div class="tik"><div><div class="tl">TIKISH</div><div class="tv">' + pul(q.narx) + '</div><div class="tq">' + q.q + ' ' + (kripto ? esc(x.s) : 'dona') + (buy ? '' : ' · short') + '</div></div><div class="tr"><span class="g">+' + pul(q.foyda) + '</span><br><span class="r">−' + pul(q.zarar) + '</span></div></div>' +
     '<div class="row"><div><div class="lbl g">Potensial foyda</div><div class="big g">' + foiz(x.px, x.maq).replace('-', '+') + ' (' + pul(q.foyda) + ')</div>' +
     '<div class="lbl r" style="margin-top:8px">Max zarar</div><div class="big r">−' + Math.abs((x.stop / x.px - 1) * 100).toFixed(1) + '% (' + pul(q.zarar) + ')</div></div>' +
     '<div class="sep"><div class="kv"><span class="m">Kirish</span><b>$' + narx(x.px) + '</b></div><div class="kv"><span class="m">Maqsad</span><b>$' + narx(x.maq) + '</b></div>' +
