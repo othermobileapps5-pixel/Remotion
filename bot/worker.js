@@ -64,7 +64,7 @@ async function signalBos(env, cb, kind, yangi) {
   const text = await SG.sahifa(kv, chat, kind, yangi === 'yangi').catch((e) => `Xato: ${esc(e.message)}`);
   return tahrir(text, SG.signalTugma(kind));
 }
-const SIGNAL_TUR = (t) => (/opsion|option/i.test(t) ? 'opsion' : /kripto|crypto|bitcoin|btc/i.test(t) ? 'kripto' : /aksiya|stock/i.test(t) ? 'aksiya' : null);
+const SIGNAL_TUR = (t) => (/demo/i.test(t) ? 'demo' : /opsion|option/i.test(t) ? 'opsion' : /kripto|crypto|bitcoin|btc/i.test(t) ? 'kripto' : /aksiya|stock/i.test(t) ? 'aksiya' : null);
 const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
 // ---------- Gemini ----------
@@ -1063,6 +1063,17 @@ export default {
       return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/png', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=900' } });
     }
     if (req.method === 'GET' && new URL(req.url).pathname === '/signal') return new Response(SIGNAL_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+    if (req.method === 'POST' && new URL(req.url).pathname === '/signal/yukla') { // «Signal skan» workflow natijasi
+      if (!env.RASM_KALIT || req.headers.get('X-Rasm-Kalit') !== env.RASM_KALIT) return new Response('no', { status: 403 });
+      const p = await req.json();
+      const kv = sgKv(env);
+      for (const k of ['aksiya', 'kripto', 'opsion']) if (p[k]) await kv.yoz(`signal/skan/${k}`, p[k], 3 * 86400);
+      if (p.demo) await kv.yoz('signal/demo', p.demo, 365 * 86400);
+      return Response.json({ ok: true, olindi: Object.keys(p) });
+    }
+    if (req.method === 'GET' && new URL(req.url).pathname === '/signal/demo') {
+      return Response.json((await kvOl(env, 'signal/demo')) || {}, { headers: { 'Cache-Control': 'no-store' } });
+    }
     if (req.method === 'GET' && new URL(req.url).pathname === '/signal/data') { // mini-ilova: signallar JSON (faqat o'qish, savdo yo'q)
       const u = new URL(req.url), kind = u.searchParams.get('kind');
       if (!['opsion', 'aksiya', 'kripto'].includes(kind)) return new Response('kind?', { status: 400 });

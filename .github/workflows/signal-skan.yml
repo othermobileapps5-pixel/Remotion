@@ -1,0 +1,38 @@
+name: Signal skan
+# Tomy signallari: katta skaner (~1500 aksiya, ~150 kripto, haqiqiy opsion zanjirlari) + demo hisob.
+# Natija botga (POST /signal/yukla). Ochiq repo — GitHub Actions daqiqalari tekin.
+on:
+  schedule:
+    - cron: '23 14,16,18,20 * * 1-5'   # AQSh bozori ochiq paytda (UTC) — 4 marta
+    - cron: '53 1,9 * * *'             # kechasi/ertalab — kripto va demo yangilanadi
+  workflow_dispatch:
+    inputs:
+      demo_yangi:
+        description: "Demo hisobni noldan boshlash ($10,000)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signal-skan
+  cancel-in-progress: false
+
+jobs:
+  skan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q yfinance pandas numpy lxml
+      - name: Skan va demo hisob
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          DEMO_YANGI: ${{ github.event.inputs.demo_yangi == 'true' && '1' || '0' }}
+        run: |
+          export RASM_KALIT=$(python3 -c 'import hashlib,os;print(hashlib.sha256(("rasm:"+os.environ["TELEGRAM_BOT_TOKEN"]).encode()).hexdigest())')
+          python3 scripts/signal_skan.py
