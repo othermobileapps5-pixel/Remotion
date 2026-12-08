@@ -256,6 +256,7 @@ function chizDemo(d) {
 }
 async function yukla(yangi) {
   $('title').textContent = NOM[kind];
+  $('subt').textContent = kind === 'demo' ? ' ta savdo · $10,000 dan boshlangan' : ' ta tekshirildi · faqat aniq yurishlilari';
   document.querySelectorAll('nav button').forEach((b) => { const on = b.dataset.k === kind; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   $('list').innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
   const k = kind;
@@ -264,10 +265,14 @@ async function yukla(yangi) {
     if (!r.ok) throw new Error(r.status);
     const d = await r.json(); if (k !== kind) return;
     if (k === 'demo') d.kind = 'demo';
-    oxirgi = d; chiz();
+    oxirgi = d;
   } catch (e) {
     if (k === kind) $('list').innerHTML = '<div class="c" style="text-align:center"><b>Ma\\'lumot kelmadi</b><div class="m" style="margin:6px 0 10px">Internetni tekshirib, qayta urinib ko\\'ring.</div><button class="btn" id="qayta">Qayta urinish</button></div>';
     const q = $('qayta'); if (q) q.onclick = () => yukla(false);
+    return;
+  }
+  if (oxirgi && oxirgi.kind === k && k === kind) {
+    try { chiz(); } catch (e) { $('list').innerHTML = '<div class="c" style="text-align:center"><b>Ko\\'rsatishda xato</b><div class="m" style="margin-top:6px">' + esc(e.message) + '</div></div>'; }
   }
 }
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { kind = b.dataset.k; try { localStorage.setItem('tomy-signal-tab', kind); } catch (e) {} yukla(false); }));
