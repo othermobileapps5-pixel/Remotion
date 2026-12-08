@@ -1,4 +1,4 @@
-# CODEMAP — remotion
+# CODEMAP — Remotion
 
 > Avtomatik yasaladi (`scripts/codemap.py`). Qo'lda tahrirlamang.
 > Claude: kodni o'qishdan oldin shu faylga qarang — kerakli faylni toping, keyin faqat o'shani o'qing.
@@ -17,7 +17,7 @@
 | `blender` | 3 | 637 |
 | `bot` | 8 | 2241 |
 | `cloudflare/remotion-runner/src` | 1 | 101 |
-| `scripts` | 33 | 3701 |
+| `scripts` | 34 | 4345 |
 | `src` | 6 | 292 |
 | `src/scenes` | 4 | 222 |
 | `src/videos` | 2 | 114 |
@@ -46,6 +46,7 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 | `qirqish.yml` | Qirqish | workflow_dispatch |
 | `rasm.yml` | Rasm | workflow_dispatch |
 | `referens.yml` | Referens tahlil | workflow_dispatch |
+| `signal-skan.yml` | Signal skan | schedule, workflow_dispatch |
 | `skill-tekshiruv.yml` | Skill tekshiruv | workflow_dispatch, push |
 | `tadqiqot.yml` | Tadqiqot | workflow_dispatch |
 | `tekshiruv.yml` | Tekshiruv | workflow_dispatch, pull_request, push |
@@ -120,6 +121,7 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 - `serial.py` (119) — Serial epizodini yig'adi: qahramonlar va joylar har epizodda bir xil chiqishi uchun. Ishlatish: python3 scripts/serial.py videos/serial/<epi… · ref_image, order_of, last_frame
 - `sfx.py` (88) — Opus 5.5 videosi uchun original SFX trek (sintez, litsenziya kerak emas). Ishga tushirish: python3 scripts/sfx.py src/videos/<nom>/timeline.… · env, key, enter, pop, ding, whoosh, put
 - `sfx_track.py` (68) — Uzun video uchun SFX yo'lagi: sahna almashganda «whoosh», ovoz keskin ko'tarilgan urg'u joylarda «pop». python3 scripts/sfx_track.py <to'liq… · load, in_window, free
+- `signal_skan.py` (644) · log, http, wiki_royxat, aksiya_bazasi, kripto_bazasi, aksiya_shamlar, kripto_shamlar, yangiliklar, ema, rsi, atr, hv_va_rank, +16
 - `subject.py` (74) — Mavzudagi qahramonni topish va ajratish (bepul, mahalliy): CLIPSeg (matn bo'yicha) + rembg (aniq chegaralar). python3 scripts/subject.py fin… · masks, score
 - `subtitr.mjs` (183) — Shorts tahlili: videodan nutq matni (so'z vaqtlari bilan) va 2–3 ta zoom joyi. • Standart — Whisper (bepul, GitHub serverida): so'zlar + ovo…
 - `trading-sfx.py` (68) — Trading Shorts uchun SFX va fon musiqasi (o'zimiz sintez qilamiz, litsenziya muammosi yo'q). Ishlatish: python3 scripts/trading-sfx.py  → pu… · save, env, lp
