@@ -2,6 +2,7 @@ import { QOR_HTML } from './qor.js';
 import { YOLLAR } from './yollar.js';
 import * as SG from './signal.js';
 import { SIGNAL_HTML } from './signal-ilova.js';
+import { demoTekshir } from './demo-tekshir.js';
 const QOR_URL = 'https://faro-kanal-bot.othermobileapps5.workers.dev/qor';
 // FARO kanal boti — Cloudflare Worker (Telegram webhook).
 // Miya: Gemini (GEMINI_API_KEY). Keyin Claude qo'shiladi: AI_PROVIDER = "claude" + ANTHROPIC/CLAUDE kaliti.
@@ -1086,6 +1087,17 @@ export default {
       await dispatchMain(env, 'signal-skan.yml', { demo_yangi: 'false' });
       await kv.yoz('signal/yangila', Date.now(), 3600);
       return Response.json({ ok: true, boshlandi: Date.now() });
+    }
+    if (req.method === 'POST' && new URL(req.url).pathname === '/signal/tekshir') { // ⚡ demo orderlarni tez tekshirish (faqat egasi)
+      const { initData } = await req.json().catch(() => ({}));
+      const u = await tgInitData(env, initData);
+      if (!u || String(u.id) !== String(env.OWNER_CHAT_ID)) return Response.json({ ok: false, xato: 'Faqat Telegram ichida, egasi uchun' }, { status: 403 });
+      const d = await kvOl(env, 'signal/demo');
+      if (!d || !d.stat) return Response.json({ ok: false, xato: 'Demo hisob hali boshlanmagan' });
+      if (d.tez && Date.now() - Date.parse(d.tez.at) < 30e3) return Response.json({ ok: true, demo: d });
+      const yangi = await demoTekshir(d);
+      await sgKv(env).yoz('signal/demo', yangi, 365 * 86400);
+      return Response.json({ ok: true, demo: yangi });
     }
     if (req.method === 'GET' && new URL(req.url).pathname === '/signal/demo') {
       return Response.json((await kvOl(env, 'signal/demo')) || {}, { headers: { 'Cache-Control': 'no-store' } });
