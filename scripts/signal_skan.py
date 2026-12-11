@@ -623,6 +623,110 @@ def opsion_qiymat(p, shamlar):
 
 
 # ---------- Asosiy ----------
+KUZAT_MUDDAT = {'aksiya': 10, 'kripto': 5}  # signal muddati — savdo kunlari (bar); opsionda — muddat sanasi
+KUZAT_SAQLASH_KUN, KUZAT_CAP = 60, 3000
+
+
+def _naiv_indeks(df):
+    idx = pd.DatetimeIndex(df.index)
+    if idx.tz is not None:
+        idx = idx.tz_localize(None)
+    return idx.normalize()
+
+
+def kuzat_yuklash():
+    try:
+        return json.loads(http(f'{BOT}/signal/kuzat', headers={'X-Rasm-Kalit': KALIT}))
+    except Exception as e:
+        log('kuzat olinmadi (yangi boshlanadi):', e)
+        return []
+
+
+def kuzat_bahola(kuzat, ash, ksh):
+    """Ochiq signallarni signal kunidan keyingi kunlik narxlar bo'yicha baholaydi."""
+    for r in kuzat:
+        if r['holat'] != 'ochiq' or r['tomon'] not in ('BUY', 'SELL'):
+            continue
+        df = (ksh if r['kind'] == 'kripto' else ash).get(r['s'])
+        if df is None or not len(df):
+            continue
+        idx, buy, sana, n = _naiv_indeks(df), r['tomon'] == 'BUY', pd.Timestamp(r['sana']), 0
+        for ts, b in zip(idx, df.itertuples()):
+            if ts <= sana:
+                continue
+            n += 1
+            if r['kind'] == 'opsion':
+                if buy and b.high >= r['be'] or not buy and b.low <= r['be']:
+                    r.update(holat='ishladi', yopildi=str(ts.date())); break
+                if ts.date() >= dt.date.fromisoformat(r['muddat_sana']):
+                    r.update(holat='ishlamadi', yopildi=str(ts.date())); break
+                continue
+            stop_hit = b.low <= r['stop'] if buy else b.high >= r['stop']
+            maq_hit = b.high >= r['maq'] if buy else b.low <= r['maq']
+            if stop_hit or maq_hit:  # bir kunda ikkalasi bo'lsa — konservativ: stop
+                r.update(holat='ishlamadi' if stop_hit else 'ishladi', yopildi=str(ts.date())); break
+            if n >= KUZAT_MUDDAT[r['kind']]:
+                r.update(holat='muddati_tugadi', yopildi=str(ts.date())); break
+
+
+def kechikdi(tomon, px0, maq, cur):
+    """Narx maqsad yo'lining yarmidan ko'pini bosib o'tgan bo'lsa — signal kechikkan."""
+    yol = maq - px0
+    return yol != 0 and (cur - px0) / yol >= 0.5
+
+
+def kuzat_qoshish(kuzat, grup, ash, ksh, endi):
+    """Yangi signallarni kuzatuvga yozadi. Ochiq signal asl parametrlari bilan qaytadi; kechikkanlar ro'yxatdan chiqadi."""
+    vaqt, bugun = endi.isoformat(timespec='minutes'), endi.date().isoformat()
+    ochiq = {(r['kind'], r['s'], r['tomon']): r for r in kuzat if r['holat'] == 'ochiq'}
+    natija = {}
+    for kind, items in grup.items():
+        chiqdi = []
+        for x in items:
+            x['vaqt'] = vaqt
+            manba = ksh if kind == 'kripto' else ash
+            cur = float(manba[x['s']]['close'].iloc[-1]) if x['s'] in manba and len(manba[x['s']]) else x['px']
+            r = ochiq.get((kind, x['s'], x['tomon']))
+            if r is None and (kind != 'opsion' or x['tomon'] in ('BUY', 'SELL')):
+                r = {'id': f"{kind}-{x['s']}-{endi:%Y%m%d%H%M}", 'kind': kind, 's': x['s'], 'tomon': x['tomon'], 'px': x['px'],
+                     'vaqt': vaqt, 'sana': bugun, 'holat': 'ochiq'}
+                if kind == 'opsion':
+                    r.update(be=x['be'], muddat_sana=x['muddat']['sana'])
+                else:
+                    r.update(stop=x['stop'], maq=x['maq'])
+                kuzat.append(r); ochiq[(kind, x['s'], x['tomon'])] = r
+            elif r is not None:  # ochiq signal o'zgarmaydi: asl kirish, stop va maqsad bilan ko'rsatiladi
+                x['vaqt'], x['px'] = r['vaqt'], r['px']
+                if kind == 'opsion':
+                    x['be'] = r['be']
+                else:
+                    x['stop'], x['maq'] = r['stop'], r['maq']
+                    if kechikdi(x['tomon'], r['px'], r['maq'], cur):
+                        chiqdi.append(x['s']); continue
+            natija.setdefault(kind, []).append(x)
+        if chiqdi:
+            log(kind, 'kechikkan signallar chiqarildi:', len(chiqdi))
+    return natija
+
+
+def kuzat_stat(kuzat):
+    st = {}
+    for kind in ('aksiya', 'kripto', 'opsion'):
+        rs = [r for r in kuzat if r['kind'] == kind]
+        ish = sum(r['holat'] == 'ishladi' for r in rs)
+        ishl = sum(r['holat'] == 'ishlamadi' for r in rs)
+        st[kind] = {'ishladi': ish, 'ishlamadi': ishl, 'muddati_tugadi': sum(r['holat'] == 'muddati_tugadi' for r in rs),
+                    'ochiq': sum(r['holat'] == 'ochiq' for r in rs), 'jami': len(rs),
+                    'foiz': round(100 * ish / (ish + ishl), 1) if ish + ishl else None}
+    return st
+
+
+def kuzat_tozalash(kuzat, endi):
+    chegara = (endi - dt.timedelta(days=KUZAT_SAQLASH_KUN)).isoformat(timespec='minutes')
+    yangi = [r for r in kuzat if r['vaqt'] >= chegara or r['holat'] == 'ochiq']
+    return yangi[-KUZAT_CAP:]
+
+
 def main():
     import yfinance  # noqa: F401  (o'rnatilganini tekshirish)
     t0 = time.time()
@@ -639,6 +743,15 @@ def main():
     arz = arzon_items(ar)
     kr_items = signal_items(kr, 'kripto')
     op_items = opsion_items(ar)
+
+    endi = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    kuzat = kuzat_yuklash()
+    kuzat_bahola(kuzat, ash, ksh)
+    grup = kuzat_qoshish(kuzat, {'aksiya': ak_items, 'kripto': kr_items, 'opsion': op_items}, ash, ksh, endi)
+    ak_items, kr_items, op_items = grup.get('aksiya', []), grup.get('kripto', []), grup.get('opsion', [])
+    stat = kuzat_stat(kuzat)
+    kuzat = kuzat_tozalash(kuzat, endi)
+    log('kuzat:', json.dumps(stat, ensure_ascii=False))
 
     vaqt = int(time.time() * 1000)
     paket = {
@@ -662,6 +775,7 @@ def main():
     log(summary)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(summary)
+    paket['kuzat'] = {'kuzat': kuzat, 'stat': stat}
     tana = json.dumps(paket, separators=(',', ':'), default=float).encode()
     log(f'hajm: {len(tana) / 1024:.0f} KB')
     if os.environ.get('QURUQ') == '1':
