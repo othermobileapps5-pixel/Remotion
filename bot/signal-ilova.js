@@ -122,6 +122,8 @@ let kind = 'aksiya', soz = { bal: 1000, xavf: 1 };
 try { const s = JSON.parse(localStorage.getItem('tomy-signal') || 'null'); if (s && s.bal > 0) soz = s; } catch (e) {}
 try { kind = localStorage.getItem('tomy-signal-tab') || kind; } catch (e) {}
 const $ = (id) => document.getElementById(id);
+const vaqtFmt = (v) => v ? new Date(v + 'Z').toLocaleString('uz-UZ', { timeZone: 'America/Chicago', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' (Chicago)' : '';
+let STAT = null;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pul = (x) => (Math.abs(x) >= 1000 ? '$' + Math.round(x).toLocaleString('en-US') : '$' + x.toFixed(2));
 const narx = (x) => (x >= 1000 ? x.toLocaleString('en-US', { maximumFractionDigits: 0 }) : x >= 1 ? x.toFixed(2) : x.toPrecision(3));
@@ -201,7 +203,7 @@ function negaOch(x) {
 function opsionKarta(x) {
   const lim = soz.bal * soz.xavf / 100, son = Math.floor(lim / x.debet);
   const be = typeof x.be === 'number' ? '$' + x.be.toFixed(2) : '$' + x.be;
-  return '<article class="c"><div class="h"><div class="ic" style="background:#9b6cf2;color:#fff" aria-hidden="true">' +
+  return '<article class="c">' + (x.vaqt ? '<div class="m" style="font-size:12px;margin-bottom:6px">Signal: ' + vaqtFmt(x.vaqt) + '</div>' : '') + '<div class="h"><div class="ic" style="background:#9b6cf2;color:#fff" aria-hidden="true">' +
     '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2"><path d="M3 4v16h18"/><path d="M6 15l4-5 3 3 6-7"/></svg></div>' +
     '<div class="t">' + esc(x.s) + ' <small style="color:#9b6cf2">· ' + esc(x.nom) + '</small>' + (x.nom_k ? '<div class="nm">' + esc(x.nom_k) + '</div>' : '') + '</div></div><div class="duo">' + badge(x, true) +
     (son ? '<div class="tik"><div class="tl">TIKISH</div><div class="tv">' + pul(son * x.debet) + '</div><div class="tr"><span class="m">' + son + ' kontrakt</span> <span class="g">+' + pul(son * Math.max(0, x.maqsadda)) + '</span></div></div></div>'
@@ -217,7 +219,7 @@ function opsionKarta(x) {
 function oddiyKarta(x, kripto) {
   const buy = x.tomon === 'BUY', q = miqdor(x.px, x.stop, x.maq, kripto);
   const rang = kripto ? (RANG[x.s] || '#f29a38') : (buy ? '#3fbf4f' : '#e5534b');
-  return '<article class="c"><div class="h"><div class="ic" style="background:' + rang + ';color:#0b0c0f;font-size:' + (x.s.length > 3 ? 10 : 13) + 'px">' + esc(x.s.slice(0, 5)) + '</div>' +
+  return '<article class="c">' + (x.vaqt ? '<div class="m" style="font-size:12px;margin-bottom:6px">Signal: ' + vaqtFmt(x.vaqt) + '</div>' : '') + '<div class="h"><div class="ic" style="background:' + rang + ';color:#0b0c0f;font-size:' + (x.s.length > 3 ? 10 : 13) + 'px">' + esc(x.s.slice(0, 5)) + '</div>' +
     '<div class="t">' + esc(x.s) + (x.nom && x.nom !== x.s ? '<div class="nm">' + esc(x.nom) + '</div>' : '') + '</div>' +
     '<span style="font-size:24px" class="' + (buy ? 'g' : 'r') + '" aria-hidden="true">' + (buy ? '↑' : '↓') + '</span></div><div class="duo">' + badge(x, false) +
     '<div class="tik"><div class="tl">TIKISH</div><div class="tv">' + pul(q.narx) + '</div><div class="tr"><span class="m">' + q.q + ' ' + (kripto ? esc(x.s) : 'dona') + '</span> <span class="g">+' + pul(q.foyda) + '</span></div></div></div>' +
@@ -243,7 +245,9 @@ function chiz() {
   if (sektor && !sanoq[sektor]) sektor = '';
   const items = sektor ? hamma.filter((x) => sekNom(x.sektor) === sektor) : hamma;
   const sekRow = sekList.length ? '<div class="sek" role="tablist" aria-label="Sektorlar"><button data-s=""' + (sektor ? '' : ' class="on"') + '>Hammasi (' + hamma.length + ')</button>' + sekList.map((n) => '<button data-s="' + esc(n) + '"' + (n === sektor ? ' class="on"' : '') + '>' + esc(n) + ' (' + sanoq[n] + ')</button>').join('') + '</div>' : '';
-  const chips = (kind === 'aksiya' && d.arzon ? '<div class="chips" role="tablist"><button class="chip' + (arz ? '' : ' on') + '" data-b="sig">Signallar (' + d.items.length + ')</button><button class="chip' + (arz ? ' on' : '') + '" data-b="arzon">💎 Arzon o\\'sish (' + d.arzon.length + ')</button></div>' : '') + sekRow;
+  const st = STAT && STAT[kind];
+  const statH = st ? '<div class="c" style="padding:10px"><b>Natija (kuzatilgan)</b><div class="m" style="font-size:13px;margin-top:4px">Ishladi ' + st.ishladi + ' · ishlamadi ' + st.ishlamadi + ' · muddati tugadi ' + st.muddati_tugadi + ' · ochiq ' + st.ochiq + (st.foiz == null ? '' : " · g'alaba " + st.foiz + '%') + '</div></div>' : '';
+  const chips = (kind === 'aksiya' && d.arzon ? '<div class="chips" role="tablist"><button class="chip' + (arz ? '' : ' on') + '" data-b="sig">Signallar (' + d.items.length + ')</button><button class="chip' + (arz ? ' on' : '') + '" data-b="arzon">💎 Arzon o\\'sish (' + d.arzon.length + ')</button></div>' : '') + sekRow + statH;
   if (arz && !items.length) { L.innerHTML = chips + '<div class="c" style="text-align:center"><b>Hozir mos arzon aksiya yo\\'q</b></div>'; }
   else if (arz) { L.innerHTML = chips + '<p class="note">$2–30 oralig\\'idagi, oylik va yillik o\\'sishda, 200 kunlik o\\'rtachadan yuqori, indeksdagi (S&amp;P 400/600/500) aksiyalar — oylab ushlash uchun.</p>' + items.map((x) => oddiyKarta(x, false)).join(''); }
   else if (!items.length) { L.innerHTML = chips + '<div class="c" style="text-align:center"><b>Hozir aniq signal yo\\'q</b><div class="m" style="margin-top:6px">Tekshirilgan aktivlarning birortasida aniq, foydali yurish yo\\'q. Keyinroq yangilang.</div></div>'; }
@@ -334,6 +338,7 @@ async function yukla(yangi) {
     const d = await r.json(); if (k !== kind) return;
     if (k === 'demo') d.kind = 'demo';
     oxirgi = d;
+    if (k !== 'demo') STAT = await fetch('/signal/stat').then((r) => r.json()).catch(() => null);
   } catch (e) {
     if (k === kind) $('list').innerHTML = '<div class="c" style="text-align:center"><b>Ma\\'lumot kelmadi</b><div class="m" style="margin:6px 0 10px">Internetni tekshirib, qayta urinib ko\\'ring.</div><button class="btn" id="qayta">Qayta urinish</button></div>';
     const q = $('qayta'); if (q) q.onclick = () => yukla(false);

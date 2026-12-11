@@ -1076,6 +1076,7 @@ export default {
       const kv = sgKv(env);
       for (const k of ['aksiya', 'kripto', 'opsion']) if (p[k]) await kv.yoz(`signal/skan/${k}`, p[k], 3 * 86400);
       if (p.demo) await kv.yoz('signal/demo', p.demo, 365 * 86400);
+      if (p.kuzat) { await kv.yoz('signal/kuzat', p.kuzat.kuzat, 90 * 86400); await kv.yoz('signal/stat', p.kuzat.stat, 90 * 86400); }
       return Response.json({ ok: true, olindi: Object.keys(p) });
     }
     if (req.method === 'POST' && new URL(req.url).pathname === '/signal/yangila') { // mini-ilova «Yangilash»: skanni hozir ishga tushirish (faqat egasi)
@@ -1098,6 +1099,13 @@ export default {
       const yangi = await demoTekshir(d);
       await sgKv(env).yoz('signal/demo', yangi, 365 * 86400);
       return Response.json({ ok: true, demo: yangi });
+    }
+    if (req.method === 'GET' && new URL(req.url).pathname === '/signal/kuzat') { // skanerning kuzatuv ro'yxati (faqat kalit bilan)
+      if (!env.RASM_KALIT || req.headers.get('X-Rasm-Kalit') !== env.RASM_KALIT) return new Response('no', { status: 403 });
+      return Response.json((await kvOl(env, 'signal/kuzat')) || [], { headers: { 'Cache-Control': 'no-store' } });
+    }
+    if (req.method === 'GET' && new URL(req.url).pathname === '/signal/stat') { // mini-ilova: kuzatilgan natijalar statistikasi
+      return Response.json((await kvOl(env, 'signal/stat')) || {}, { headers: { 'Cache-Control': 'no-store' } });
     }
     if (req.method === 'GET' && new URL(req.url).pathname === '/signal/demo') {
       return Response.json((await kvOl(env, 'signal/demo')) || {}, { headers: { 'Cache-Control': 'no-store' } });
