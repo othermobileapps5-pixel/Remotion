@@ -270,6 +270,21 @@ function egri(t) {
     '<text x="' + P + '" y="' + (Y(10000) - 4) + '" fill="#9aa0aa" font-size="10">start $10,000</text>' +
     '<polyline points="' + pts + '" fill="none" stroke="' + rang + '" stroke-width="2.5" stroke-linejoin="round"/></svg>';
 }
+function posOch(p) {
+  const o = p.tur === 'opsion', li = [];
+  (p.sabab || []).forEach((s) => li.push(['📊', s]));
+  if (!p.sabab) li.push(['ℹ️', 'Sabab saqlanmagan (eski order)']);
+  if (!o && p.kirish && p.stop && p.maq) {
+    const rr = Math.abs(p.maq - p.kirish) / Math.abs(p.kirish - p.stop);
+    li.push(['⚖️', 'Risk:foyda 1:' + rr.toFixed(1) + ' (stop ' + Math.abs((p.stop / p.kirish - 1) * 100).toFixed(1) + '%, maqsad ' + Math.abs((p.maq / p.kirish - 1) * 100).toFixed(1) + '%)']);
+  }
+  if (o) li.push(['🧩', (STRAT[p.nom] || p.nom || '') + ' (' + (p.oyoq || '') + ')']);
+  if (p.ishonch) li.push(['✅', 'Ishonch ' + p.ishonch + '/100']);
+  ((p.yan && p.yan.sar) || []).forEach((z) => li.push([z[1] > 0 ? '🟢' : z[1] < 0 ? '🔴' : '⚪', '«' + z[0] + '»']));
+  $('sabT').textContent = p.s + ' — ochiq order';
+  $('sabL').innerHTML = li.map((r) => '<li><span aria-hidden="true">' + r[0] + '</span><span>' + esc(r[1]) + '</span></li>').join('');
+  $('sab').showModal();
+}
 function posQator(p, yopiq) {
   const tr = TUR[p.tur] || ['?', '#555'], o = p.tur === 'opsion';
   let pl, fz, sub;
@@ -278,10 +293,13 @@ function posQator(p, yopiq) {
   else { const k = p.tomon === 'BUY' ? 1 : -1; pl = k * ((p.hozir || p.kirish) - p.kirish) * p.q; fz = k * ((p.hozir || p.kirish) / p.kirish - 1) * 100; sub = '$' + narx(p.kirish) + ' → $' + narx(p.hozir || p.kirish) + ' · stop $' + narx(p.stop) + ' · maqsad $' + narx(p.maq); }
   const yon = o ? (p.tomon === 'BUY' ? 'CALL ↑' : p.tomon === 'SELL' ? 'PUT ↓' : 'STRADDLE') : (p.tomon === 'BUY' ? 'BUY ↑' : 'SELL ↓');
   const yr = p.tomon === 'BUY' ? '#1f8f3a' : p.tomon === 'SELL' ? '#c23b34' : '#7a4fd6';
-  return '<div class="pos"><span class="tag" style="background:' + yr + '">' + yon + '</span><div class="info"><b>' + esc(p.s) + '</b> <span class="tag" style="background:' + tr[1] + ';font-size:10px">' + tr[0] + '</span><div class="m" style="font-size:12px">' + (yopiq ? esc(sub) : sub) + '</div></div>' +
+  const dp = yopiq ? '' : ' pos-btn" data-p="' + (POSL.push(p) - 1);
+  return '<div class="pos' + dp + '"><span class="tag" style="background:' + yr + '">' + yon + '</span><div class="info"><b>' + esc(p.s) + '</b> <span class="tag" style="background:' + tr[1] + ';font-size:10px">' + tr[0] + '</span><div class="m" style="font-size:12px">' + (yopiq ? esc(sub) : sub) + '</div></div>' +
     '<div class="pl ' + (pl >= 0 ? 'g' : 'r') + '">' + (pl >= 0 ? '+' : '−') + pul(Math.abs(pl)) + '<div style="font-size:12px">' + (fz >= 0 ? '+' : '') + fz.toFixed(1) + '%</div></div></div>';
 }
+const POSL = [];
 function chizDemo(d) {
+  POSL.length = 0;
   const L = $('list');
   $('vaqt').textContent = d.yangilandi ? new Date(d.yangilandi).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
   $('jami').textContent = d.stat ? d.stat.ochiq + d.stat.yopilgan : 0;
@@ -301,6 +319,7 @@ function chizDemo(d) {
   h += '<p class="note">Bu demo (qog\\'ozdagi) hisob: haqiqiy pul yo\\'q, savdo brokerda qilinmaydi. Qoidalar: aksiya/kripto — har savdoda kapitalning 1% xavfi (ko\\'pi bilan 10% pozitsiya), stop yoki maqsadda yopiladi, 25 kundan keyin vaqt bo\\'yicha; opsion — 3% kapital, +100% foyda yoki −50% zarar yoki muddatga 5 kun qolganda yopiladi. Komissiya hisobga olinmagan.</p>';
   h += '<p class="note">⚠️ Moliyaviy maslahat emas. O\\'tgan natija kelajakni kafolatlamaydi.</p>';
   L.innerHTML = h;
+  L.querySelectorAll('.pos-btn').forEach((b) => b.addEventListener('click', () => posOch(POSL[+b.dataset.p])));
   $('tezBtn').onclick = tezTekshir; $('skanBtn').onclick = toliqSkan;
 }
 async function yukla(yangi) {
