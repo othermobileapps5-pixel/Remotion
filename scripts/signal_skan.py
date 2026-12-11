@@ -294,15 +294,21 @@ def tahlil(shamlar, kind, nomlar, indeks=None):
     return rows
 
 
+def rr_tanla(ishonch):
+    """Risk:foyda nisbati tahlilga qarab: kuchli signal 1:4, o'rtacha 1:3, qolgani 1:2."""
+    return 4 if ishonch >= 80 else 3 if ishonch >= 74 else 2
+
+
 def signal_items(rows, kind):
     ok = [x for x in rows if x['tomon'] and x['ishonch'] >= MIN_ISHONCH and 3 * x['atr'] / x['px'] >= MIN_POT[kind]]
     ok.sort(key=lambda x: -(3 * x['atr'] / x['px']) * x['ishonch'])
     items = []
     for x in ok[:100 if kind == 'aksiya' else 60]:
         buy = x['tomon'] == 'BUY'
-        items.append({'s': x['s'], 'nom': x['nom'][:40], 'px': round(x['px'], 6), 'tomon': x['tomon'], 'ishonch': x['ishonch'],
+        rr = rr_tanla(x['ishonch'])
+        items.append({'s': x['s'], 'nom': x['nom'][:40], 'px': round(x['px'], 6), 'tomon': x['tomon'], 'ishonch': x['ishonch'], 'rr': rr,
                       'stop': round(x['px'] - 1.5 * x['atr'] if buy else x['px'] + 1.5 * x['atr'], 6),
-                      'maq': round(x['px'] + 3 * x['atr'] if buy else x['px'] - 3 * x['atr'], 6),
+                      'maq': round(x['px'] + rr * 1.5 * x['atr'] if buy else x['px'] - rr * 1.5 * x['atr'], 6),
                       'sabab': x['tex']['sabab'], 'yan': x['yan'], 'arzon': x['arzon'], 'oy': round(x['oy'], 4), 'yil': round(x['yil'], 4),
                       'sektor': SEKTOR.get(x['s'])})
     return items
@@ -565,7 +571,8 @@ def demo_yangila(demo, shamlar, sig):
                 d['naqd'] -= narx
                 d['ochiq'].append({'id': f"{tur}-{x['s']}-{bugun}", 'tur': tur, 's': x['s'], 'tomon': x['tomon'], 'nom': x['nom'], 'oyoq': x['oyoq'],
                                    'oyoqlar': x['oyoqlar'], 'muddat': x['muddat']['sana'], 'debet': x['debet'], 'maxFoyda': x.get('maxFoyda'),
-                                   'son': son, 'iv': x['iv'], 'kirish': x['debet'] / 100, 'hozir': x['debet'] / 100, 'ochildi': HOZIR.isoformat()})
+                                   'son': son, 'iv': x['iv'], 'kirish': x['debet'] / 100, 'hozir': x['debet'] / 100, 'ochildi': HOZIR.isoformat(),
+                                   'sabab': x.get('sabab'), 'ishonch': x.get('ishonch')})
             else:
                 birlik = abs(x['px'] - x['stop'])
                 q = min(kapital * 0.01 / birlik, kapital * 0.10 / x['px'])
@@ -573,7 +580,8 @@ def demo_yangila(demo, shamlar, sig):
                     continue
                 d['naqd'] -= q * x['px']
                 d['ochiq'].append({'id': f"{tur}-{x['s']}-{bugun}", 'tur': tur, 's': x['s'], 'tomon': x['tomon'], 'kirish': x['px'], 'stop': x['stop'],
-                                   'maq': x['maq'], 'q': round(q, 6), 'hozir': x['px'], 'ochildi': HOZIR.isoformat()})
+                                   'maq': x['maq'], 'q': round(q, 6), 'hozir': x['px'], 'ochildi': HOZIR.isoformat(),
+                                   'sabab': x.get('sabab'), 'ishonch': x.get('ishonch'), 'rr': x.get('rr'), 'yan': x.get('yan')})
             bor.add((tur, x['s']))
             soni -= 1
     kapital = qiymat_hozir()
