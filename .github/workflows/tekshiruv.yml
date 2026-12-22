@@ -76,6 +76,12 @@ jobs:
           # kadrlarni «kadrlar» relizga qo'yamiz (chatda ko'rish uchun)
           gh release view kadrlar >/dev/null 2>&1 || gh release create kadrlar --title "Kadrlar" --notes "Tekshiruv kadrlari" --prerelease
           gh release upload kadrlar out/$VIDEO-*.png --clobber
+          # «kadrlar» branch'iga ham (sinov/<nom>/) — sessiya git orqali o'qiydi
+          mkdir -p /tmp/k && cp out/$VIDEO-*.png /tmp/k/
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin +refs/heads/kadrlar:refs/remotes/origin/kadrlar && git worktree add -q -f /tmp/wt refs/remotes/origin/kadrlar
+          cd /tmp/wt && rm -rf "sinov/$VIDEO" && mkdir -p "sinov/$VIDEO" && cp /tmp/k/*.png "sinov/$VIDEO/"
+          git add sinov && git commit -qm "Sinov: $VIDEO" && git push -q origin HEAD:refs/heads/kadrlar
       - uses: actions/upload-artifact@v4
         with:
           name: kadrlar
