@@ -21,14 +21,18 @@ AMBER, PINK = "#FFB547", "#FF4F8B"
 CHIPS = [("Phenoxyethanol", "EU: approved preservative", CYAN),
          ("Retinol", "EU: restricted", AMBER),
          ("Formaldehyde", "EU: banned", PINK)]
-SINOV = "1,45,85,105,130,165,195,225,290,328,350,430"
+SINOV = "1,100,150,225,290,322,350,430"
 
 a = gk.args()
 if a.stills:
-    a.stills = SINOV
+    a.stills, a.scale = SINOV, 100  # to'liq o'lcham: sifat va vaqtni ko'rish uchun
 sc = gk.scene_setup("shorts", fps=FPS, seconds=SECONDS, samples=a.samples)
 sc.render.use_persistent_data = True
 sc.cycles.sample_clamp_indirect = 4
+sc.cycles.adaptive_threshold = 0.04
+sc.cycles.max_bounces = sc.cycles.transmission_bounces = 8
+sc.cycles.glossy_bounces = 4
+sc.cycles.denoising_prefilter = "FAST"
 gk.world_dark((0.004, 0.005, 0.016))
 
 
@@ -59,6 +63,8 @@ def tinted(color, rough, trans, emit=0.0):
 def text(body, mat, size, loc=(0, 0, 0), parent=None, depth=0.06, bevel=0.008, align="CENTER"):
     o = gk.glass_text(body, mat, size=size, depth=depth, bevel=bevel, font_path=FONT, loc=loc, parent=parent)
     o.data.align_x = align
+    o.data.offset = -bevel          # qirra harfni semirtirmasin
+    o.data.space_character = 1.04
     return o
 
 
@@ -168,7 +174,7 @@ def backdrop():
     geo = N("ShaderNodeNewGeometry")
     out = N("ShaderNodeOutputMaterial")
     add = None
-    for (cx, cz, R, col, st) in [(-1.5, 1.6, 4.0, MAGENTA, 0.55), (1.7, -1.0, 4.4, BLUE, 0.55), (0.2, 0.3, 3.4, VIOLET, 0.55)]:
+    for (cx, cz, R, col, st) in [(-1.5, 1.8, 5.2, MAGENTA, 0.5), (1.7, -1.4, 5.6, BLUE, 0.5), (0.2, 0.3, 4.4, VIOLET, 0.5)]:
         d = N("ShaderNodeVectorMath")
         d.operation = "DISTANCE"
         d.inputs[1].default_value = (cx, 5, cz)
@@ -197,11 +203,11 @@ def backdrop():
 
 backdrop()
 
-white = glow("#FFFFFF", 0.75)
-accent = glow(MAGENTA, 1.3)
-cyan = glow(CYAN, 1.5)
+white = glow("#FFFFFF", 1.0)
+accent = glow("#F03CD8", 1.0)
+cyan = glow(CYAN, 1.1)
 clear, _ = gk.material("crystal")
-rimglass = tinted(MAGENTA, 0.04, 0.75, 0.25)
+rimglass = tinted("#E03CCB", 0.03, 0.97, 0.05)
 card = tinted("#4A5FC0", 0.16, 0.85, 0.03)
 liquid = tinted("#F0509A", 0.03, 0.85, 0.22)
 chrome, cb = gk.material("metal_glass")
@@ -252,30 +258,30 @@ rrect("BeamBar", 2.3, 0.035, 0.03, 0.017, cyan, parent=beam, bevel=0.008)
 # ------------------------------------------------------------ matnlar
 FAR = (500, 0, 0)
 hook = gk.empty("Hook")
-text("WHAT'S", white, 0.78, (0, 0, 0.36), hook, 0.14, 0.015)
-text("INSIDE?", accent, 0.86, (0, 0, -0.4), hook, 0.14, 0.015)
+text("WHAT'S", white, 1.16, (0, 0, 0.5), hook, 0.16, 0.018)
+text("INSIDE?", accent, 1.22, (0, 0, -0.5), hook, 0.16, 0.018)
 scan_t = gk.empty("ScanText")
-text("SCAN", white, 0.8, (0, 0, 0.36), scan_t, 0.14, 0.015)
-text("THE LABEL", cyan, 0.62, (0, 0, -0.36), scan_t, 0.14, 0.015)
+text("SCAN", white, 1.2, (0, 0, 0.5), scan_t, 0.16, 0.018)
+text("THE LABEL", cyan, 0.9, (0, 0, -0.42), scan_t, 0.16, 0.018)
 rule_t = gk.empty("RuleText")
-text("CHECKED AGAINST", white, 0.36, (0, 0, 0.36), rule_t, 0.1, 0.01)
-text("EU & U.S. RULES", accent, 0.46, (0, 0, -0.2), rule_t, 0.1, 0.01)
+text("CHECKED AGAINST", white, 0.54, (0, 0, 0.42), rule_t, 0.12, 0.01)
+text("EU & U.S. RULES", accent, 0.62, (0, 0, -0.24), rule_t, 0.12, 0.01)
 
 chips = []
 for name, status, col in CHIPS:
     c = gk.empty("Chip")
     rrect("ChipGlass", 3.15, 0.92, 0.16, 0.3, card, parent=c)
-    m = glow(col, 1.5)
+    m = glow(col, 1.1)
     gk.blob("ChipDot", (0.15, 0.08, 0.15), m, (-1.22, -0.14, 0), parent=c)
-    text(name, white, 0.3, (-0.92, -0.12, 0.15), c, 0.03, 0.004, "LEFT")
-    text(status, m, 0.185, (-0.92, -0.12, -0.2), c, 0.02, 0.003, "LEFT")
+    text(name, white, 0.38, (-0.95, -0.12, 0.16), c, 0.03, 0.004, "LEFT")
+    text(status, m, 0.225, (-0.95, -0.12, -0.22), c, 0.02, 0.003, "LEFT")
     chips.append(c)
 
 name_t = gk.empty("Name")
-text("Beauty Lens", white, 0.66, (0, 0, 0), name_t, 0.14, 0.014)
+text("Beauty Lens", white, 0.92, (0, 0, 0), name_t, 0.14, 0.014)
 cta = gk.empty("CTA")
-rrect("CtaGlass", 3.3, 0.76, 0.2, 0.37, rimglass, parent=cta, bevel=0.05)
-text("Scan before you buy", white, 0.27, (0, -0.16, 0), cta, 0.04, 0.005)
+rrect("CtaGlass", 3.7, 0.86, 0.2, 0.42, rimglass, parent=cta, bevel=0.05)
+text("Scan before you buy", white, 0.4, (0, -0.16, 0), cta, 0.04, 0.005)
 
 # ------------------------------------------------------------ yorug'lik, kamera, zarralar, porlash
 target = gk.empty("Target")
@@ -286,7 +292,7 @@ sweep, sd = gk.light_sweep(target)
 for o in sc.objects:
     if o.type == "LIGHT":
         o.visible_camera = False
-_, dust = gk.particles(45, color="#C9B8FF", spread=(4, 3, 9), size=0.014)
+_, dust = gk.particles(34, color="#C9B8FF", spread=(4, 3, 9), size=0.014)
 
 sc.use_nodes = True
 ct = sc.node_tree
@@ -297,9 +303,9 @@ try:
 except TypeError:
     gl.glare_type = "FOG_GLOW"
 gl.quality = "MEDIUM"
-gl.threshold = 0.9
+gl.threshold = 1.0
 gl.size = 7
-gl.mix = -0.75
+gl.mix = -0.92
 ct.links.new(rl_n.outputs["Image"], gl.inputs["Image"])
 ct.links.new(gl.outputs["Image"], co.inputs["Image"])
 
@@ -328,9 +334,9 @@ def pose(f):
     W, E = gk.window, gk.ease
 
     # 1-kadr muqova: hook allaqachon joyida
-    show(hook, t, -1.0, 2.85, (0, -0.6, 2.55))
-    show(scan_t, t, 2.8, 6.2, (0, -0.6, 2.55))
-    show(rule_t, t, 6.2, 10.7, (0, -0.6, 2.6))
+    show(hook, t, -1.0, 2.85, (0, -0.6, 2.62))
+    show(scan_t, t, 2.8, 6.2, (0, -0.6, 2.62))
+    show(rule_t, t, 6.2, 10.7, (0, -0.6, 2.55))
 
     # shisha: sekin buriladi, skanda yorliq to'g'ri qaraydi, natijada orqaga chekinadi
     k3 = E(W(t, 6.0, 6.9))
@@ -338,25 +344,26 @@ def pose(f):
     if out >= 1:
         bottle.location, bottle.scale = FAR, (1, 1, 1)
     else:
-        bottle.location = (0, 2.2 * k3, -0.55 + 0.1 * k3 + gk.float_z(t, 0.05, 4))
-        s = (1.18 - 0.05 * k3) * (1 - 0.97 * out)
+        # oxirida linza ichiga tortiladi
+        bottle.location = mix((0, 2.2 * k3, -0.72 + 0.1 * k3 + gk.float_z(t, 0.05, 4)), (0, 0.9, 1.35), out)
+        s = (1.1 - 0.02 * k3) * (1 - 0.97 * out)
         bottle.scale = (s, s, s)
     ang = -0.85 + 0.85 * E(W(t, 0.0, 3.0)) + 0.5 * E(W(t, 6.0, 10.5)) + 6.28 * gk.ease(W(t, 10.3, 11.1)) * 0.5
     bottle.rotation_euler = (0, 0, ang)
 
     # linza: yondan kiradi -> yorliq ustida pastga yuradi -> natijada kadrdan chiqadi -> logoga aylanadi
-    if t < 2.7 or 6.75 <= t < 10.7:
+    if t < 2.7 or 6.75 <= t < 10.4:
         lens.location, lens.scale, lens.rotation_euler = FAR, (1, 1, 1), (0, 0, 0)
     elif t < 6.75:
         kin = gk.ease_out(W(t, 2.7, 3.5))
         down = E(W(t, 3.5, 5.9))
         kout = E(W(t, 6.05, 6.75))
-        p = mix((4.2, -2.0, 0.9), (0, -1.75, 0.05 - 1.15 * down), kin)
+        p = mix((4.2, -2.0, 0.9), (0, -1.75, -0.1 - 1.1 * down), kin)
         lens.location = mix(p, (-4.4, -2.0, -0.6), kout)
         lens.scale = (1, 1, 1)
         lens.rotation_euler = (0, 0, 0.7 * (1 - kin) - 0.7 * kout)
     else:
-        k = gk.ease_out(W(t, 10.7, 11.7))
+        k = gk.ease_out(W(t, 10.4, 11.5))
         s = 0.25 + 0.95 * k
         lens.location = (0, -0.4, 1.35 + gk.float_z(t, 0.04, 4))
         lens.scale = (s, s, s)
@@ -368,7 +375,7 @@ def pose(f):
     if 3.5 < t < 6.0:
         b = 0.5 - 0.5 * math.cos((t - 3.5) / 2.5 * 4 * math.pi)
         g = min(W(t, 3.5, 3.7), 1 - W(t, 5.8, 6.0))
-        beam.location = (0, -1.25, 0.15 - 1.75 * b)
+        beam.location = (0, -1.25, 0.0 - 1.75 * b)
         beam.scale = (max(0.02, g), 1, 1)
     else:
         beam.location, beam.scale = FAR, (1, 1, 1)
@@ -382,11 +389,11 @@ def pose(f):
             c.location, c.rotation_euler = FAR, (0, 0, 0)
             continue
         side = -1 if i % 2 else 1
-        c.location = (side * (5 * (1 - k) - 5 * q), -0.9, 1.15 - i * 1.18 + gk.float_z(t + i, 0.03, 3.2))
+        c.location = (side * (5 * (1 - k) - 5 * q), -0.9, 1.0 - i * 1.15 + gk.float_z(t + i, 0.03, 3.2))
         c.rotation_euler = (0, 0, side * 0.6 * (1 - k) + 0.07 * math.sin(t * 1.4 + i))
 
     show(name_t, t, 11.5, 99, (0, -0.6, -0.45))
-    show(cta, t, 12.2, 99, (0, -0.6, -1.65), base=gk.pulse(t, 13.2, 0.5) * gk.pulse(t, 14.1, 0.5))
+    show(cta, t, 12.2, 99, (0, -0.6, -1.6), base=gk.pulse(t, 13.2, 0.5) * gk.pulse(t, 14.1, 0.5))
 
     gk.sweep_at(sweep, sd, t, 0.4 if t < 5 else 7.6 if t < 11 else 12.4, 1.5, 1300)
     cam.location = (0.55 * math.sin(t * 0.5), -11.6 + 0.6 * E(W(t, 0, 3)) - 0.3 * E(W(t, 6, 7)), 0.35)
