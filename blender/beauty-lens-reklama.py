@@ -21,7 +21,7 @@ AMBER, PINK = "#FFB547", "#FF4F8B"
 CHIPS = [("Phenoxyethanol", "EU: approved preservative", CYAN),
          ("Retinol", "EU: restricted", AMBER),
          ("Formaldehyde", "EU: banned", PINK)]
-SINOV = "1,100,150,225,290,322,350,430"
+SINOV = "1,88,100,316,430"
 
 a = gk.args()
 if a.stills:
@@ -278,10 +278,10 @@ for name, status, col in CHIPS:
     chips.append(c)
 
 name_t = gk.empty("Name")
-text("Beauty Lens", white, 0.92, (0, 0, 0), name_t, 0.14, 0.014)
+text("Beauty Lens", white, 0.86, (0, 0, 0), name_t, 0.14, 0.014)
 cta = gk.empty("CTA")
-rrect("CtaGlass", 3.7, 0.86, 0.2, 0.42, rimglass, parent=cta, bevel=0.05)
-text("Scan before you buy", white, 0.4, (0, -0.16, 0), cta, 0.04, 0.005)
+rrect("CtaGlass", 3.2, 0.84, 0.2, 0.41, rimglass, parent=cta, bevel=0.05)
+text("Scan before you buy", white, 0.37, (0, -0.16, 0), cta, 0.04, 0.005)
 
 # ------------------------------------------------------------ yorug'lik, kamera, zarralar, porlash
 target = gk.empty("Target")
@@ -334,8 +334,8 @@ def pose(f):
     W, E = gk.window, gk.ease
 
     # 1-kadr muqova: hook allaqachon joyida
-    show(hook, t, -1.0, 2.85, (0, -0.6, 2.62))
-    show(scan_t, t, 2.8, 6.2, (0, -0.6, 2.62))
+    show(hook, t, -1.0, 2.85, (0, -0.6, 2.42))
+    show(scan_t, t, 2.8, 6.2, (0, -0.6, 2.42))
     show(rule_t, t, 6.2, 10.7, (0, -0.6, 2.55))
 
     # shisha: sekin buriladi, skanda yorliq to'g'ri qaraydi, natijada orqaga chekinadi
