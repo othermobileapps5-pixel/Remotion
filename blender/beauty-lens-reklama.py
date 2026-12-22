@@ -21,11 +21,11 @@ AMBER, PINK = "#FFB547", "#FF4F8B"
 CHIPS = [("Phenoxyethanol", "EU: approved preservative", CYAN),
          ("Retinol", "EU: restricted", AMBER),
          ("Formaldehyde", "EU: banned", PINK)]
-SINOV = "1,88,100,316,430"
+SINOV = "1,30,50,75,90,112,125,155,180,200,245,265,310,330,350,430"
 
 a = gk.args()
 if a.stills:
-    a.stills, a.scale = SINOV, 100  # to'liq o'lcham: sifat va vaqtni ko'rish uchun
+    a.stills = SINOV
 sc = gk.scene_setup("shorts", fps=FPS, seconds=SECONDS, samples=a.samples)
 sc.render.use_persistent_data = True
 sc.cycles.sample_clamp_indirect = 4
@@ -329,6 +329,32 @@ def mix(p, q, k):
     return tuple(x + (y - x) * k for x, y in zip(p, q))
 
 
+# rakurslar: (boshlanish, tugash, boshi, oxiri); holat = (burchak°, balandlik, masofa, nishon x, nishon z)
+RAKURS = [
+    (0.0, 1.6, (24, -1.7, 10.9, 0, 0.35), (9, -0.8, 10.6, 0, 0.35)),       # pastdan, qahramon kadr
+    (1.6, 2.8, (-36, 0.9, 5.6, 0, -0.35), (-16, 0.3, 5.0, 0, -0.7)),       # yaqindan: shisha va yorliq
+    (2.8, 3.9, (-16, 0.8, 11.0, 0, 0.3), (-5, 0.4, 10.8, 0, 0.3)),         # umumiy
+    (3.9, 5.5, (14, 0.7, 6.6, 0, -0.35), (-7, 0.2, 5.9, 0, -1.0)),         # linza orqali yaqin
+    (5.5, 6.2, (-7, 0.4, 10.9, 0, 0.3), (-3, 0.4, 10.9, 0, 0.3)),
+    (6.2, 8.4, (-25, 1.7, 11.2, 0, 0.35), (-12, 1.0, 10.8, 0, 0.35)),      # yuqoridan yonlama
+    (8.4, 10.6, (21, -1.3, 10.6, 0, 0.45), (7, -0.5, 10.5, 0, 0.4)),       # pastdan yonlama
+    (10.6, 12.5, (34, -1.8, 7.6, 0, 1.0), (0, 0.2, 11.0, 0, 0.25)),        # logo atrofida aylanib chiqish
+    (12.5, 15.1, (0, 0.2, 11.0, 0, 0.25), (-6, 0.3, 10.4, 0, 0.25)),
+]
+
+
+def rakurs(t):
+    for t0, t1, p, q in RAKURS:
+        if t < t1 - 1e-6:
+            break
+    k = gk.window(t, t0, t1)
+    k = gk.ease_out(k) if t0 == 10.6 else k
+    az, h, d, tx, tz = mix(p, q, k)
+    az = math.radians(az)
+    target.location = (tx, 0, tz)
+    cam.location = (tx + d * math.sin(az), -d * math.cos(az), tz + h)
+
+
 def pose(f):
     t = (f - 1) / FPS
     W, E = gk.window, gk.ease
@@ -396,12 +422,12 @@ def pose(f):
     show(cta, t, 12.2, 99, (0, -0.6, -1.6), base=gk.pulse(t, 13.2, 0.5) * gk.pulse(t, 14.1, 0.5))
 
     gk.sweep_at(sweep, sd, t, 0.4 if t < 5 else 7.6 if t < 11 else 12.4, 1.5, 1300)
-    cam.location = (0.55 * math.sin(t * 0.5), -11.6 + 0.6 * E(W(t, 0, 3)) - 0.3 * E(W(t, 6, 7)), 0.35)
+    rakurs(t)
     gk.float_particles(dust, t)
 
 
 gk.bake(pose,
-        objs_loc=(hook, scan_t, rule_t, bottle, lens, dot, beam, name_t, cta, cam, sweep, *chips, *dust),
+        objs_loc=(hook, scan_t, rule_t, bottle, lens, dot, beam, name_t, cta, cam, target, sweep, *chips, *dust),
         objs_rot=(bottle, lens, *chips),
         objs_scale=(hook, scan_t, rule_t, bottle, lens, dot, beam, name_t, cta),
         lights=(sd,))
