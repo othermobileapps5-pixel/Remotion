@@ -106,7 +106,8 @@ export const createScene = (canvas: HTMLCanvasElement, font: Font) => {
   const glass = (o: THREE.MeshPhysicalMaterialParameters) => new THREE.MeshPhysicalMaterial({ transmission: 1, roughness: 0.03, ior: 1.45, thickness: 0.25, metalness: 0, envMapIntensity: 1.2, ...o });
   const clear = glass({ color: '#ffffff', thickness: 0.18 });
   const pinkGlass = glass({ color: '#ff8cf0', attenuationColor: new THREE.Color('#d61fbd'), attenuationDistance: 0.35, thickness: 0.5, clearcoat: 1 });
-  const cardGlass = glass({ color: '#aab9ff', roughness: 0.3, thickness: 0.5, attenuationColor: new THREE.Color('#2747d8'), attenuationDistance: 0.55, clearcoat: 1, clearcoatRoughness: 0.08 });
+  const ctaGlass = glass({ color: '#ff9cf2', attenuationColor: new THREE.Color('#d61fbd'), attenuationDistance: 0.9, thickness: 0.5, roughness: 0.12, clearcoat: 1 });
+  const cardGlass = glass({ color: '#aab9ff', roughness: 0.3, thickness: 0.5, attenuationColor: new THREE.Color('#2747d8'), attenuationDistance: 1.0, clearcoat: 1, clearcoatRoughness: 0.08 });
   const lit = (color: string, e = 0.75) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: e, roughness: 0.35, envMapIntensity: 0.35 });
   const side = (color: string) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.45), emissive: new THREE.Color(color).multiplyScalar(0.12), roughness: 0.25 });
 
@@ -147,7 +148,7 @@ export const createScene = (canvas: HTMLCanvasElement, font: Font) => {
   const half = (58 * Math.PI) / 180;
   // yorliq shisha sirtida, tashqarida — tiniq o'qiladi
   at(new THREE.Mesh(new THREE.CylinderGeometry(R + 0.012, R + 0.012, 1.52, 64, 1, true, -half, 2 * half),
-    new THREE.MeshStandardMaterial({ map: lt, emissiveMap: lt, emissive: '#ffffff', emissiveIntensity: 0.16, roughness: 0.55, envMapIntensity: 0.4, side: THREE.DoubleSide })), [0, -0.26, 0], bottle);
+    new THREE.MeshStandardMaterial({ map: lt, emissiveMap: lt, emissive: '#ffffff', color: '#cdc4cf', emissiveIntensity: 0.1, roughness: 0.6, envMapIntensity: 0.25, side: THREE.DoubleSide })), [0, -0.26, 0], bottle);
 
   // ---------------- linza: ortidagi tasvirni haqiqatan kattalashtiradi (render target)
   const lens = group();
@@ -203,7 +204,7 @@ export const createScene = (canvas: HTMLCanvasElement, font: Font) => {
   });
   const name = group(); at(text('Beauty Lens', '#ffffff', { width: 3.35 }), [0, 0, 0], name);
   const cta = group();
-  at(new THREE.Mesh(slab(3.3, 0.84, 0.2, 0.41, 0.06), pinkGlass), [0, 0, 0], cta);
+  at(new THREE.Mesh(slab(3.3, 0.84, 0.2, 0.41, 0.06), ctaGlass), [0, 0, 0], cta);
   at(text('Scan before you buy', '#ffffff', { width: 2.6, depth: 0.04 }), [0, 0, 0.17], cta);
 
   // ---------------- zarralar
