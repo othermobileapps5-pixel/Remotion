@@ -1,4 +1,4 @@
-# CODEMAP — Remotion
+# CODEMAP — remotion
 
 > Avtomatik yasaladi (`scripts/codemap.py`). Qo'lda tahrirlamang.
 > Claude: kodni o'qishdan oldin shu faylga qarang — kerakli faylni toping, keyin faqat o'shani o'qing.
@@ -7,18 +7,18 @@
 
 | Papka | Fayllar | Kod qatorlari |
 |---|---|---|
-| `.` | 7 | 7 |
+| `.` | 7 | 12 |
 | `.claude/skills/yt-chapters` | 3 | 76 |
 | `.claude/skills/yt-edit` | 3 | 87 |
 | `.claude/skills/yt-package` | 3 | 82 |
 | `.claude/skills/yt-retention` | 3 | 91 |
 | `.claude/skills/yt-script` | 4 | 130 |
 | `.claude/skills/yt-viral` | 3 | 75 |
-| `blender` | 3 | 637 |
+| `blender` | 4 | 1072 |
 | `bot` | 9 | 2398 |
 | `cloudflare/remotion-runner/src` | 1 | 101 |
 | `scripts` | 34 | 4491 |
-| `src` | 6 | 292 |
+| `src` | 6 | 294 |
 | `src/scenes` | 4 | 222 |
 | `src/videos` | 2 | 114 |
 | `src/videos/apollo13` | 5 | 1151 |
@@ -30,7 +30,7 @@
 | `src/videos/uzun` | 1 | 189 |
 | `src/videos/venus` | 3 | 87 |
 
-Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
+Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 402 ta — xaritada ko'rsatilmagan.
 
 ## GitHub workflow'lar
 
@@ -79,6 +79,7 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 - `swipe.py` (75) · classify, main
 
 ### blender/
+- `beauty-lens-reklama.py` (435) — Beauty Lens — 15 s Shorts reklama (1080x1920, 30 fps), shisha 3D. Blender 4.2 LTS, glasskit. 0-2.8  HOOK: zardob shishasi + "WHAT'S INSIDE?"… · glow, tinted, text, lathe, arc, rrect, torus, curved_text, backdrop, show, mix, rakurs, +1
 - `glasskit.py` (509) — glasskit — Blender 4.2 LTS uchun shisha 3D asboblari (bpy). Har bir blender/<nom>.py shuni import qiladi. Ishga tushirish: blender -b -P ble… · args, scene_setup, world_dark, material, emission, floor, empty, rounded_slab, blob, shape, glass_text, svg_logo, +20
 - `tomy-logo.py` (54) — Namuna: shisha «TOMY» logosi — 6 s Shorts (1080×1920). glasskit bilan. Beatlar: 0–1.2 s matn pastdan ko'tariladi · 1.2–4 s sekin aylanish + … · pose
 - `universal.py` (74) — Universal Blender generator — parametrlar GitHub Actions inputlaridan keladi. Bir marta yoziladi; keyingi videolar uchun yangi .py fayl kera… · pose
@@ -95,7 +96,7 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 - `index.js` (101) · default
 
 ### ./
-- `remotion.config.ts` (7)
+- `remotion.config.ts` (12)
 
 ### scripts/
 - `codemap.py` (196) · files, read, first_comment, symbols, route_of, workflow_info, main
@@ -134,7 +135,7 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 - `youtube.mjs` (49) — Tayyor videoni YouTube'ga yuklash (YouTube Data API, resumable upload). Kerak: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN. Nom/tavsif/…
 
 ### src/
-- `Root.tsx` (79) · Root
+- `Root.tsx` (81) · Root
 - `ScriptVideo.tsx` (78) · ScriptVideo
 - `fonts.ts` (8)
 - `index.ts` (5)

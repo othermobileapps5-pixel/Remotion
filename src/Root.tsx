@@ -13,6 +13,7 @@ import { AiClips, aiClipsMetadata } from './videos/AiClips';
 import venusTimeline from './videos/venus/timeline.json';
 import homepilotTimeline from './videos/homepilot/timeline.json';
 import { HomePilotWhip } from './videos/homepilot/HomePilotWhip';
+import { BeautyLens } from './videos/beautylens/BeautyLens';
 import whipTimeline from './videos/homepilot/whip-timeline.json';
 import { TradingShort, tradingMetadata } from './videos/trading/TradingShort';
 import tradingScript from '../videos/trading-xatolar.json';
@@ -70,6 +71,7 @@ export const Root: React.FC = () => (
     <Composition id="Muqova" component={Muqova} width={1280} height={720} fps={FPS} durationInFrames={1} defaultProps={MUQOVA_DEFAULT} />
     <Composition id="HomePilotAd" component={HomePilotAd} width={1080} height={1920} fps={FPS} durationInFrames={homepilotTimeline.total} defaultProps={{ scenes: [] }} />
     <Composition id="HomePilotWhip" component={HomePilotWhip} width={1080} height={1920} fps={FPS} durationInFrames={whipTimeline.total} defaultProps={{ scenes: [] }} />
+    <Composition id="BeautyLens" component={BeautyLens} width={1080} height={1920} fps={FPS} durationInFrames={450} defaultProps={{ scenes: [] }} />
     <Composition id="VenusRomance" component={VenusRomance} width={1920} height={1080} fps={FPS} durationInFrames={venusTimeline.total} defaultProps={{ scenes: [] }} />
     <Composition id="VenusDialog" component={VenusDialog} width={1920} height={1080} fps={FPS} durationInFrames={DIALOG_TOTAL} defaultProps={{ scenes: [] }} />
     <Composition id="AiClips" component={AiClips} width={1920} height={1080} fps={FPS} durationInFrames={240} defaultProps={{ scenes: [] }} calculateMetadata={aiClipsMetadata} />
