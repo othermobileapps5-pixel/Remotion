@@ -1,0 +1,16 @@
+{
+  "title": "Nutrilop 40 s — gapiradigan ayol (kliplar)",
+  "provider": "gemini",
+  "geminiModel": "gemini-omni-1.2-flash",
+  "resolution": "720p",
+  "musiqaYoq": true,
+  "scenes": [
+    {
+      "type": "video",
+      "duration": 6,
+      "muted": false,
+      "image": "nutrilop/ayol-40s.png",
+      "prompt": "Use the image as the first frame. Photorealistic live-action commercial, same woman, same face, clothes and kitchen. She glances at her breakfast bowl, then turns her face to the camera, looks straight into the lens and says in a warm, friendly, confident American English female voice, medium pitch, natural pace, accurate lip sync: \"Ever wonder what's really in your food?\" She speaks only this one sentence, then holds a curious half smile. She keeps the phone in the same hand for the whole shot and its screen stays dark and blank. Gentle slow push-in, one continuous shot, natural blinks, realistic hands, stable food. Quiet kitchen ambience, no music, no captions, no on-screen text."
+    }
+  ]
+}
