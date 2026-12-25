@@ -1,0 +1,16 @@
+{
+  "title": "Nutrilop — gapiradigan ayol (sinov)",
+  "provider": "gemini",
+  "geminiModel": "gemini-omni-1.2-flash",
+  "resolution": "720p",
+  "musiqaYoq": true,
+  "scenes": [
+    {
+      "type": "video",
+      "duration": 8,
+      "muted": false,
+      "image": "nutrilop/ayol-oshxona.png",
+      "prompt": "Animate this exact illustrated woman in her kitchen; keep the same drawing style, face, clothes and framing. She talks to the camera in a warm, natural, friendly American English voice, with accurate lip sync, small head movements, natural blinks and gentle hand gestures. She says exactly: \"Hey! Do you know what's really in your food? Just snap your meal, and see the calories.\" Then she smiles. Single continuous shot, static camera, quiet kitchen ambience, no music, no captions, no on-screen text."
+    }
+  ]
+}
