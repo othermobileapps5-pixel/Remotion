@@ -19,7 +19,10 @@
       "duration": 9,
       "muted": false,
       "davomi": 1,
-      "prompt": "Extend this video with the next two shots. Same woman, same face, same hair and clothes, same voice, same photorealistic look. She is in the LEFT half of the frame, waist-up, right half softly blurred, phone in the same hand with its plain back toward the camera.\n[0-5s] Hard cut to the same white and oak kitchen in warm afternoon light, no plate in her hands. She glances at her phone, looks up at the camera and says: \"Follow your progress, and get help understanding products and ingredients.\"\n[5-9s] Hard cut to the cozy living room of the same home in warm evening light. Her husband, a friendly man in his thirties in a navy sweater, sits relaxed on a sofa in the softly blurred background, smiling, silent. She stands in front, looks at the camera and says: \"Invite your family to join you.\"\nOnly she speaks, only these exact sentences. Realistic hands, stable objects. No music, no captions, no on-screen text, no logos, no visible phone screen."
+      "prompt": "Extend this video with the next two shots. Same woman, same face, same hair and clothes, same voice, same photorealistic look. She is in the LEFT half of the frame, waist-up, right half softly blurred, phone in the same hand with its plain back toward the camera.\n[0-5s] Hard cut to the same white and oak kitchen in warm afternoon light, no plate in her hands. She glances at her phone, looks up at the camera and says: \"Follow your progress, and get help understanding products and ingredients.\"\n[5-9s] Hard cut to the cozy living room of the same home in warm evening light. Her husband, a friendly man in his thirties in a navy sweater, sits relaxed on a sofa in the softly blurred background, smiling, silent. She stands in front, looks at the camera and says: \"Invite your family to join you.\"\nOnly she speaks, only these exact sentences. Realistic hands, stable objects. No music, no captions, no on-screen text, no logos, no visible phone screen.",
+      "interactionId": "v1_ChdIdnN1YTU2SU9xN2owX2dQN051YTZBcxIXWF93dWE2YjZDTW1qcXRzUDI4MmM0QTA",
+      "src": "gemini/nutrilop-40s-kliplar-2.mp4",
+      "model": "gemini-omni-1.2-flash"
     }
   ]
 }
