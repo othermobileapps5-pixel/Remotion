@@ -26,6 +26,9 @@ const request = (scene) =>
   geminiOmniVideo({
     key: apiKey, model, prompt: scene.prompt, image: scene.image, aspect,
     resolution: data.resolution || '720p', duration: Number(scene.duration) || 8,
+    // "davomi": N — N-sahnadagi Gemini videosining davomi (o'sha odam, o'sha ovoz)
+    previousId: scene.davomi ? data.scenes[scene.davomi - 1]?.interactionId : undefined,
+    onInfo: ({ id, usage }) => { scene.interactionId = id; console.log('  sarf:', JSON.stringify(usage)); },
   });
 
 fs.mkdirSync('public/gemini', { recursive: true });

@@ -53,9 +53,10 @@ const mimeFor = (p) => {
 
 /**
  * Bitta klip yasaydi. image — public/ ichidagi yo'l (ixtiyoriy). Natija: MP4 Buffer.
- * @param {{ key: string, model: string, prompt: string, image?: string, aspect?: string, resolution?: string, duration?: number }} o
+ * @param {{ key: string, model: string, prompt: string, image?: string, aspect?: string, resolution?: string, duration?: number, previousId?: string, onInfo?: (i: { id?: string, usage?: object }) => void }} o
+ * previousId — oldingi Gemini videosini davom ettirish (o'sha odam va ovoz); onInfo — interaction id va sarflangan tokenlar
  */
-export async function geminiOmniVideo({ key, model, prompt, image, aspect = '16:9', resolution = '720p', duration }) {
+export async function geminiOmniVideo({ key, model, prompt, image, aspect = '16:9', resolution = '720p', duration, previousId, onInfo }) {
   if (!key) throw new Error("GEMINI_API_KEY yo'q. Repo Settings → Secrets and variables → Actions ichida qo'shing.");
   const input = [];
   if (image) {
@@ -66,7 +67,7 @@ export async function geminiOmniVideo({ key, model, prompt, image, aspect = '16:
   input.push({ type: 'text', text: prompt });
   const response_format = { type: 'video', aspect_ratio: aspect, resolution, delivery: 'uri' };
   if (duration) response_format.duration = `${Math.max(3, Math.min(15, Math.round(duration)))}s`;
-  const body = () => ({ model, input, response_format, store: true, stream: false, background: false });
+  const body = () => ({ model, input, response_format, store: true, stream: false, background: false, ...(previousId ? { previous_interaction_id: previousId } : {}) });
 
   let res;
   try {
@@ -79,6 +80,7 @@ export async function geminiOmniVideo({ key, model, prompt, image, aspect = '16:
     res = await httpsJson(key, `${API}/interactions`, body());
   }
 
+  onInfo?.({ id: res.id, usage: res.usage });
   const out = findVideo(res);
   if (out?.data) return Buffer.from(out.data, 'base64');
   if (!out?.uri) throw new Error(`Google javobida video yo'q: ${JSON.stringify(res).slice(0, 600)}`);
