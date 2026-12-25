@@ -29,7 +29,10 @@
       "duration": 6,
       "muted": false,
       "davomi": 2,
-      "prompt": "Extend this video with one more shot. Same woman, same face, same hair and clothes, same voice, same photorealistic look, same cozy living room in warm evening light, her husband sits silent on the sofa in the softly blurred background. She stays in the LEFT half of the frame, waist-up, phone in the same hand with its plain back toward the camera.\n[0-6s] Slightly closer shot. She looks at the camera and says warmly and clearly: \"Make more informed food choices with Nutrilop. Download today.\" The app name Nutrilop is pronounced NOO-trih-lop. Then she smiles and stays silent.\nOnly she speaks, only these exact two sentences. Realistic hands, stable objects. No music, no captions, no on-screen text, no logos, no visible phone screen."
+      "prompt": "Extend this video with one more shot. Same woman, same face, same hair and clothes, same voice, same photorealistic look, same cozy living room in warm evening light, her husband sits silent on the sofa in the softly blurred background. She stays in the LEFT half of the frame, waist-up, phone in the same hand with its plain back toward the camera.\n[0-6s] Slightly closer shot. She looks at the camera and says warmly and clearly: \"Make more informed food choices with Nutrilop. Download today.\" The app name Nutrilop is pronounced NOO-trih-lop. Then she smiles and stays silent.\nOnly she speaks, only these exact two sentences. Realistic hands, stable objects. No music, no captions, no on-screen text, no logos, no visible phone screen.",
+      "interactionId": "v1_ChdIdnN1YTU2SU9xN2owX2dQN051YTZBcxIXWVAwdWEtM3FKSmZ0amRvUGphdVFvQWM",
+      "src": "gemini/nutrilop-40s-kliplar-3.mp4",
+      "model": "gemini-omni-1.2-flash"
     }
   ]
 }
