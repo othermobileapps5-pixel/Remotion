@@ -53,13 +53,15 @@ const mimeFor = (p) => {
 
 /**
  * Bitta klip yasaydi. image — public/ ichidagi yo'l (ixtiyoriy). Natija: MP4 Buffer.
- * @param {{ key: string, model: string, prompt: string, image?: string, aspect?: string, resolution?: string, duration?: number }} o
+ * @param {{ key: string, model: string, prompt: string, image?: string, imageEnd?: string, onUsage?: (u: object) => void, aspect?: string, resolution?: string, duration?: number }} o
+ * imageEnd — klip shu rasm bilan tugaydi (birinchi va oxirgi kadr); onUsage — sarflangan tokenlar.
  */
-export async function geminiOmniVideo({ key, model, prompt, image, aspect = '16:9', resolution = '720p', duration }) {
+export async function geminiOmniVideo({ key, model, prompt, image, imageEnd, onUsage, aspect = '16:9', resolution = '720p', duration }) {
   if (!key) throw new Error("GEMINI_API_KEY yo'q. Repo Settings → Secrets and variables → Actions ichida qo'shing.");
   const input = [];
-  if (image) {
-    const p = path.join('public', image);
+  if (imageEnd && !image) throw new Error("image_end uchun image (birinchi kadr) ham kerak");
+  for (const img of [image, imageEnd].filter(Boolean)) {
+    const p = path.join('public', img);
     if (!fs.existsSync(p)) throw new Error(`Reference rasm topilmadi: ${p}. Uni public/ ichiga yuklang.`);
     input.push({ type: 'image', data: fs.readFileSync(p).toString('base64'), mime_type: mimeFor(p) });
   }
@@ -79,6 +81,7 @@ export async function geminiOmniVideo({ key, model, prompt, image, aspect = '16:
     res = await httpsJson(key, `${API}/interactions`, body());
   }
 
+  if (res.usage) onUsage?.(res.usage);
   const out = findVideo(res);
   if (out?.data) return Buffer.from(out.data, 'base64');
   if (!out?.uri) throw new Error(`Google javobida video yo'q: ${JSON.stringify(res).slice(0, 600)}`);

@@ -17,8 +17,8 @@
 | `blender` | 3 | 637 |
 | `bot` | 9 | 2398 |
 | `cloudflare/remotion-runner/src` | 1 | 101 |
-| `scripts` | 34 | 4491 |
-| `src` | 6 | 292 |
+| `scripts` | 34 | 4495 |
+| `src` | 6 | 293 |
 | `src/scenes` | 4 | 222 |
 | `src/videos` | 2 | 114 |
 | `src/videos/apollo13` | 5 | 1151 |
@@ -102,8 +102,8 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 - `cutout.py` (19) — Kadrdan qahramonni (odam/hayvon/asosiy obyekt) ajratish — rembg, bepul, mahalliy. python3 scripts/cutout.py <kadr.png> <chiqish.png>   → "OK…
 - `drive.mjs` (156) — Google Drive bilan ishlash (egasining Drive'i, OAuth refresh token orqali). Secret'lar: GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET, GDRIVE_REFRE…
 - `fal.mjs` (185) — AI video kliplar yasash: fal.ai (standart) yoki Runway. Ishlatish: FAL_KEY=... RUNWAY_KEY=... node scripts/fal.mjs videos/<nom>.json [16:9|9…
-- `gemini-omni.mjs` (99) — Gemini Omni video (Interactions API) — fal.mjs ("model": "google/...") va gemini-video.mjs ("provider": "gemini") uchun YAGONA so'rov va jav… · findVideo, geminiOmniVideo
-- `gemini-video.mjs` (44) — Gemini Omni video generation through the Gemini Developer API. Required secret: GEMINI_API_KEY Usage: node scripts/gemini-video.mjs videos/<…
+- `gemini-omni.mjs` (102) — Gemini Omni video (Interactions API) — fal.mjs ("model": "google/...") va gemini-video.mjs ("provider": "gemini") uchun YAGONA so'rov va jav… · findVideo, geminiOmniVideo
+- `gemini-video.mjs` (45) — Gemini Omni video generation through the Gemini Developer API. Required secret: GEMINI_API_KEY Usage: node scripts/gemini-video.mjs videos/<…
 - `graf-ts.cjs` (151)
 - `graf.py` (477) · F, files, alias_roots, resolve, resolve_py, parse_py, ts_helper, parse_js_ast, parse_js_regex, build, origin, callers, +4
 - `kadrlar.mjs` (32) — Tekshiruv uchun kadrlar: har sahnadan 2 ta kadr (o'rtasi va oxiriga yaqin), kichik o'lchamda. Ishlatish: node scripts/kadrlar.mjs videos/<no…
@@ -146,7 +146,7 @@ Kodsiz fayllar (rasm, ovoz, JSON, hujjat): 400 ta — xaritada ko'rsatilmagan.
 - `TitleSceneView.tsx` (69) · TitleSceneView
 
 ### src/
-- `types.ts` (99) — Video ssenariysi: videos/<nom>.json fayli shu ko'rinishda bo'ladi. Hamma vaqtlar SEKUNDDA. Fayl yo'llari public/ papkasiga nisbatan (masalan… · Theme, Voice, TitleScene, TextScene, ImageScene, VideoScene, CustomScene, Scene, VideoProps, DEFAULT_THEME, FPS
+- `types.ts` (100) — Video ssenariysi: videos/<nom>.json fayli shu ko'rinishda bo'ladi. Hamma vaqtlar SEKUNDDA. Fayl yo'llari public/ papkasiga nisbatan (masalan… · Theme, Voice, TitleScene, TextScene, ImageScene, VideoScene, CustomScene, Scene, VideoProps, DEFAULT_THEME, FPS
 - `util.ts` (23) · resolveSrc, themeOf, transitionFrames, sceneFrames, totalFrames
 
 ### src/videos/

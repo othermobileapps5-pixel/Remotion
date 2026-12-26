@@ -43,6 +43,7 @@ export type VideoScene = Voice & {
   src?: string; // tayyor klip; bo'lmasa va prompt bo'lsa — fal.ai yasaydi (scripts/fal.mjs)
   prompt?: string; // AI klip uchun tavsif (ingliz tilida yaxshiroq)
   image?: string; // AI klip shu rasmdan boshlansin (rasmdan video — arzonroq va aniqroq)
+  image_end?: string; // Gemini: klip shu rasm bilan tugaydi (birinchi → oxirgi kadr)
   model?: string; // fal.ai model ID (bo'lmasa standart Kling) yoki "runway/gen4_turbo", "runway/gen4.5"
   provider?: 'fal' | 'runway'; // qaysi xizmat (standart: fal)
   caption?: string;

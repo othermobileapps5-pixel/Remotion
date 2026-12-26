@@ -24,7 +24,8 @@ if (scenes.length > maxClips) throw new Error(`${scenes.length} ta klip kerak, m
 // So'rov va javobni o'qish — scripts/gemini-omni.mjs (fal.mjs bilan bir xil standart)
 const request = (scene) =>
   geminiOmniVideo({
-    key: apiKey, model, prompt: scene.prompt, image: scene.image, aspect,
+    key: apiKey, model, prompt: scene.prompt, image: scene.image, imageEnd: scene.image_end, aspect,
+    onUsage: (u) => console.log('  sarf:', JSON.stringify(u)),
     resolution: data.resolution || '720p', duration: Number(scene.duration) || 8,
   });
 
