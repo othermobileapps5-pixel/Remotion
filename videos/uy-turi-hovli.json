@@ -10,7 +10,9 @@
       "muted": true,
       "image": "uy-turi/hovli.jpg",
       "image_end": "uy-turi/koridor.jpg",
-      "prompt": "<FIRST_FRAME> <LAST_FRAME> One continuous smooth cinematic drone and gimbal shot, no cuts. Photorealistic real-estate film. Start on the courtyard exactly as in the first image: fountain water flowing naturally, leaves moving gently in a light breeze, warm evening light. The camera glides forward at a steady pace past the fountain toward the glass entrance of the building, the glass doors slide open, the camera passes through and settles in the bright fifth-floor corridor exactly as in the last image. Keep the architecture, windows, plants and furniture shapes exactly as in the images, nothing morphs or appears. No people, no text, no logos. Quiet ambient fountain sound only, no music, no speech."
+      "prompt": "<FIRST_FRAME> <LAST_FRAME> One continuous smooth cinematic drone and gimbal shot, no cuts. Photorealistic real-estate film. Start on the courtyard exactly as in the first image: fountain water flowing naturally, leaves moving gently in a light breeze, warm evening light. The camera glides forward at a steady pace past the fountain toward the glass entrance of the building, the glass doors slide open, the camera passes through and settles in the bright fifth-floor corridor exactly as in the last image. Keep the architecture, windows, plants and furniture shapes exactly as in the images, nothing morphs or appears. No people, no text, no logos. Quiet ambient fountain sound only, no music, no speech.",
+      "src": "gemini/uy-turi-hovli-1.mp4",
+      "model": "gemini-omni-1.2-flash"
     }
   ]
 }
